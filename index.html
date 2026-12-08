@@ -24,6 +24,13 @@
       }
     };
   </script>
+  <!-- Firebase v10 Compat CDNs (App, Auth, Firestore) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <!-- jsPDF & jsPDF-AutoTable CDNs -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
   <style>
     body {
       background-color: #F8FAFC;
@@ -36,8 +43,20 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
+    @keyframes pinShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+
     .animate-in {
       animation: fadeSlideUp 0.22s ease-out forwards;
+    }
+
+    .pin-shake {
+      animation: pinShake 0.36s ease-in-out;
     }
 
     .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -48,9 +67,9 @@
 
   <!-- Sticky Top Header -->
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
-    <div class="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+    <div class="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
       <!-- Brand + Editable Shop Name -->
-      <div class="flex items-center gap-3 min-w-0">
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
         <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center text-white shadow-sm shrink-0">
           <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
@@ -59,12 +78,12 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <span class="font-display font-extrabold text-base sm:text-lg tracking-tight text-slate-900">HisaabKitab</span>
-            <span class="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-100">Smart Khata</span>
+            <span class="hidden sm:inline-block text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-100">Smart Khata</span>
           </div>
           <button
             id="editShopNameBtn"
             type="button"
-            title="Shop ka naam badlein"
+            title="Shop ka naam aur UPI ID badlein"
             class="group flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-indigo-600 transition-colors max-w-full truncate mt-0.5"
           >
             <svg class="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -78,9 +97,34 @@
         </div>
       </div>
 
-      <!-- Live System Date Pill -->
-      <div class="text-right shrink-0">
-        <div id="todayDateDisplay" class="text-xs font-semibold text-slate-600 bg-slate-100 px-2.5 py-1.5 rounded-lg border border-slate-200/70"></div>
+      <!-- Right Controls: Live Date + PIN Lock + Account / Sync -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <div id="todayDateDisplay" class="hidden sm:block text-xs font-semibold text-slate-600 bg-slate-100 px-2.5 py-1.5 rounded-lg border border-slate-200/70"></div>
+        <!-- 4-Digit PIN Lock Button -->
+        <button
+          id="pinLockBtn"
+          type="button"
+          title="Khata PIN Lock"
+          class="relative inline-flex items-center justify-center p-1.5 sm:px-2.5 sm:py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200/80 text-xs font-bold transition-colors"
+        >
+          <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+          <span id="pinActiveDot" class="hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white"></span>
+        </button>
+        <!-- Account / Sync Button -->
+        <button
+          id="accountSyncBtn"
+          type="button"
+          title="Account / Cloud Sync"
+          class="relative inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200/80 text-xs font-bold transition-colors"
+        >
+          <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+          </svg>
+          <span id="accountSyncLabel">Sync</span>
+          <span id="syncStatusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+        </button>
       </div>
     </div>
   </header>
@@ -134,8 +178,8 @@
     </section>
 
     <!-- Primary Entry Form: Hisaab Likhein -->
-    <section aria-label="Hisaab Likhein" class="bg-white rounded-3xl border border-slate-200/80 shadow-card overflow-hidden">
-      <div class="px-5 py-3.5 bg-slate-50/90 border-b border-slate-200/70 flex items-center justify-between gap-2">
+    <section aria-label="Hisaab Likhein" class="bg-white rounded-3xl border border-slate-200/80 shadow-card overflow-visible">
+      <div class="px-5 py-3.5 bg-slate-50/90 border-b border-slate-200/70 rounded-t-3xl flex items-center justify-between gap-2">
         <div class="flex items-center gap-2">
           <span class="w-7 h-7 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center">
             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
@@ -144,15 +188,33 @@
           </span>
           <h2 class="font-display font-extrabold text-sm sm:text-base text-slate-900">Hisaab Likhein</h2>
         </div>
-        <span class="text-[11px] font-semibold text-slate-500">Fast Khata Entry</span>
+
+        <div class="flex items-center gap-2">
+          <span class="hidden sm:inline text-[11px] font-semibold text-slate-500">Fast Khata Entry</span>
+          <!-- Fixed Voice-to-Entry Mic Button -->
+          <button
+            id="voiceQuickBtn"
+            type="button"
+            title="Bol kar form bharein (e.g. Ramesh 500 udhaar)"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/80 text-xs font-bold transition-all active:scale-95"
+          >
+            <svg id="voiceQuickIcon" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.3">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+            </svg>
+            <span id="voiceQuickLabel">Bol Kar</span>
+          </button>
+        </div>
       </div>
 
       <div class="p-5 sm:p-6">
         <form id="manualEntryForm" class="space-y-4">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div>
+            <!-- Customer Name with Auto-Complete -->
+            <div class="relative">
               <label for="mName" class="block text-xs font-bold text-slate-700 mb-1.5">Customer Name <span class="text-rose-500">*</span></label>
               <input id="mName" type="text" required autocomplete="off" placeholder="e.g. Ramesh Kumar" class="w-full px-3.5 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all" />
+              <!-- Auto-Complete Suggestions Dropdown -->
+              <div id="customerSuggestList" class="hidden absolute left-0 right-0 top-full mt-1.5 z-40 bg-white rounded-2xl border border-slate-200 shadow-xl max-h-52 overflow-y-auto divide-y divide-slate-100"></div>
             </div>
             <div>
               <label for="mPhone" class="block text-xs font-bold text-slate-700 mb-1.5">WhatsApp / Mobile <span class="text-slate-400 font-normal">(Optional)</span></label>
@@ -190,6 +252,12 @@
                 Cash / Jama
               </button>
             </div>
+          </div>
+
+          <!-- Optional Due Date (Shown ONLY when Udhaar / Baaki is selected) -->
+          <div id="dueDateWrapper" class="animate-in">
+            <label for="mDueDate" class="block text-xs font-bold text-slate-700 mb-1.5">Wapsi ki Tarikh (Due Date) <span class="text-slate-400 font-normal">(Optional)</span></label>
+            <input id="mDueDate" type="date" class="w-full px-3.5 py-2.5 rounded-xl bg-rose-50/40 border border-rose-200/80 text-sm font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-400 transition-all" />
           </div>
 
           <button type="submit" class="w-full py-3.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-extrabold text-sm shadow-sm transition-all flex items-center justify-center gap-2">
@@ -265,10 +333,10 @@
     </section>
   </main>
 
-  <!-- Footer -->
+  <!-- Clean Footer -->
   <footer class="border-t border-slate-200/80 bg-white mt-auto">
     <div class="max-w-2xl mx-auto px-4 py-4 flex items-center justify-center text-xs text-slate-500">
-      <div class="flex items-center gap-1.5">
+      <div class="flex items-center gap-1.5 text-center">
         <span class="font-bold text-slate-700">HisaabKitab</span>
         <span>•</span>
         <span>100% Offline &amp; Private (Saved on your device)</span>
@@ -325,15 +393,22 @@
             <svg class="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24">
               <path d="M20.52 3.48A11.86 11.86 0 0012.05 0C5.49 0 .16 5.33.16 11.89c0 2.1.55 4.14 1.59 5.95L0 24l6.33-1.66a11.86 11.86 0 005.72 1.46h.01c6.55 0 11.89-5.33 11.89-11.89 0-3.18-1.24-6.16-3.43-8.43zm-8.47 18.31h-.01a9.87 9.87 0 01-5.03-1.38l-.36-.21-3.76.99 1-3.66-.24-.38a9.87 9.87 0 01-1.51-5.26c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.12 1.03 6.99 2.9a9.83 9.83 0 012.89 6.99c0 5.46-4.44 9.9-9.87 9.9zm5.42-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.48-1.76-1.66-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z"/>
             </svg>
-            <span>Send WhatsApp Hisaab</span>
+            <span>WhatsApp Hisaab</span>
           </button>
-          <button id="boardToggleQuickAddBtn" type="button" class="py-2.5 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 active:scale-[0.98] text-indigo-700 border border-indigo-200 text-xs sm:text-sm font-extrabold transition-all flex items-center justify-center gap-1.5">
-            <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          <button id="boardDownloadPdfBtn" type="button" class="py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white text-xs sm:text-sm font-extrabold shadow-xs transition-all flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
-            <span>Add More / Jama</span>
+            <span>Download PDF Bill</span>
           </button>
         </div>
+
+        <button id="boardToggleQuickAddBtn" type="button" class="w-full py-2.5 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 active:scale-[0.99] text-indigo-700 border border-indigo-200 text-xs sm:text-sm font-extrabold transition-all flex items-center justify-center gap-1.5">
+          <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>+ Add More / Jama Karein</span>
+        </button>
 
         <!-- Inline Quick Add Form inside Board -->
         <form id="boardQuickAddForm" class="hidden rounded-2xl bg-slate-50 border border-indigo-200 p-3.5 space-y-3 animate-in">
@@ -382,7 +457,7 @@
 
   <!-- Edit Entry Modal -->
   <div id="editModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 p-5 sm:p-6 animate-in">
+    <div class="bg-white w-full sm:max-w-md max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 p-5 sm:p-6 animate-in">
       <div class="flex items-center justify-between mb-4">
         <h3 class="font-display font-extrabold text-base text-slate-900">Entry Edit Karein</h3>
         <button id="closeEditModalBtn" type="button" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100">
@@ -413,6 +488,10 @@
             </button>
           </div>
         </div>
+        <div id="editDueDateWrapper">
+          <label for="editDueDate" class="block text-xs font-bold text-slate-700 mb-1">Wapsi ki Tarikh (Due Date)</label>
+          <input id="editDueDate" type="date" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
         <div>
           <label for="editNote" class="block text-xs font-bold text-slate-700 mb-1">Item / Note</label>
           <input id="editNote" type="text" placeholder="Item details" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
@@ -437,18 +516,299 @@
     </div>
   </div>
 
-  <!-- Shop Name Edit Modal -->
+  <!-- Shop Settings Modal (Shop Name + Custom UPI ID) -->
   <div id="shopModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-sm rounded-3xl shadow-2xl border border-slate-200 p-5 animate-in">
-      <h3 class="font-display font-extrabold text-base text-slate-900 mb-1">Apni Dukaan ka Naam</h3>
-      <p class="text-xs text-slate-500 mb-4">Yeh naam aapke WhatsApp bills aur reminders par dikhega.</p>
+      <div class="flex items-center justify-between mb-1">
+        <h3 class="font-display font-extrabold text-base text-slate-900">Shop Settings</h3>
+        <button id="closeShopModalBtn" type="button" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <p class="text-xs text-slate-500 mb-4">Yeh details aapke WhatsApp bills, reminders aur PDF receipts par dikhengi.</p>
       <form id="shopNameForm" class="space-y-3.5">
-        <input id="shopNameInput" type="text" required maxlength="50" placeholder="e.g. Sharma Tailors & Fabrics" class="w-full px-3.5 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        <div class="flex gap-2">
+        <div>
+          <label for="shopNameInput" class="block text-xs font-bold text-slate-700 mb-1">Apni Dukaan ka Naam *</label>
+          <input id="shopNameInput" type="text" required maxlength="50" placeholder="e.g. Sharma Tailors & Fabrics" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label for="shopUpiInput" class="block text-xs font-bold text-slate-700 mb-1">Shopkeeper's UPI ID <span class="text-slate-400 font-normal">(Optional)</span></label>
+          <input id="shopUpiInput" type="text" maxlength="60" placeholder="e.g. 9876543210@ybl or shop@okaxis" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-medium text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <p class="text-[11px] text-slate-400 mt-1">Udhaar WhatsApp reminder mein direct UPI Pay link jud jayega.</p>
+        </div>
+        <div class="flex gap-2 pt-1">
           <button type="button" id="cancelShopModalBtn" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold text-sm hover:bg-slate-50">Cancel</button>
-          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">Save Naam</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">Save Settings</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Firebase Account / Cloud Sync Modal -->
+  <div id="authModal" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 p-5 sm:p-6 animate-in">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+            </svg>
+          </span>
+          <div>
+            <h3 class="font-display font-extrabold text-base text-slate-900">Account &amp; Cloud Sync</h3>
+            <p class="text-[11px] text-slate-500">Multi-device backup with Firebase</p>
+          </div>
+        </div>
+        <button id="closeAuthModalBtn" type="button" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Offline Fallback Notice -->
+      <div id="firebaseOfflineNotice" class="hidden mb-4 rounded-2xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900 leading-relaxed">
+        <strong class="font-bold">Offline Local Mode Active:</strong> Cloud sync enable karne ke liye <code class="px-1 py-0.5 bg-amber-100 rounded text-[11px]">firebaseConfig</code> mein apni Firebase project keys dalein. Tab tak aapka sara data 100% safely is device par save ho raha hai.
+      </div>
+
+      <!-- Logged Out View -->
+      <div id="authLoggedOutView" class="space-y-4">
+        <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
+          <button type="button" id="authTabLogin" class="py-2 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-xs transition-all">Login</button>
+          <button type="button" id="authTabRegister" class="py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all">New Account</button>
+        </div>
+
+        <!-- Login Form -->
+        <form id="loginForm" class="space-y-3">
+          <div>
+            <label for="loginEmail" class="block text-xs font-bold text-slate-700 mb-1">Email Address *</label>
+            <input id="loginEmail" type="email" required placeholder="shop@example.com" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="loginPassword" class="block text-xs font-bold text-slate-700 mb-1">Password *</label>
+            <input id="loginPassword" type="password" required minlength="6" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <button id="loginSubmitBtn" type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm transition-all">
+            Login &amp; Sync Data
+          </button>
+        </form>
+
+        <!-- Register Form -->
+        <form id="registerForm" class="hidden space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label for="regShopName" class="block text-xs font-bold text-slate-700 mb-1">Shop Name *</label>
+              <input id="regShopName" type="text" required placeholder="e.g. Sharma Kirana" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="regOwnerName" class="block text-xs font-bold text-slate-700 mb-1">Owner Name *</label>
+              <input id="regOwnerName" type="text" required placeholder="e.g. Rajesh Sharma" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+          <div>
+            <label for="regPhone" class="block text-xs font-bold text-slate-700 mb-1">Phone Number *</label>
+            <input id="regPhone" type="tel" required maxlength="10" inputmode="numeric" placeholder="10-digit mobile number" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="regEmail" class="block text-xs font-bold text-slate-700 mb-1">Email Address *</label>
+            <input id="regEmail" type="email" required placeholder="shop@example.com" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="regPassword" class="block text-xs font-bold text-slate-700 mb-1">Password (min 6 chars) *</label>
+            <input id="regPassword" type="password" required minlength="6" placeholder="Create password" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <button id="registerSubmitBtn" type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm transition-all">
+            Create Account &amp; Enable Sync
+          </button>
+        </form>
+      </div>
+
+      <!-- Logged In View -->
+      <div id="authLoggedInView" class="hidden space-y-4">
+        <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-emerald-800 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              Cloud Sync Active
+            </span>
+            <span id="authSyncTime" class="text-[11px] font-medium text-emerald-700">Synced</span>
+          </div>
+          <div id="authUserShop" class="font-display font-extrabold text-base text-slate-900"></div>
+          <div id="authUserOwner" class="text-xs font-semibold text-slate-700"></div>
+          <div id="authUserEmail" class="text-xs text-slate-500"></div>
+          <div id="authUserPhone" class="text-xs text-slate-500"></div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="forceSyncNowBtn" type="button" class="py-2.5 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold text-xs sm:text-sm transition-colors">
+            Sync Now
+          </button>
+          <button id="logoutBtn" type="button" class="py-2.5 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs sm:text-sm transition-colors">
+            Logout
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4-Digit PIN Settings Modal -->
+  <div id="pinSettingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl shadow-2xl border border-slate-200 p-5 animate-in">
+      <div class="flex items-center justify-between mb-2">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+          </span>
+          <div>
+            <h3 class="font-display font-extrabold text-base text-slate-900">Khata PIN Lock</h3>
+            <p class="text-[11px] text-slate-500">Apni kamai aur khata surakshit rakhein</p>
+          </div>
+        </div>
+        <button id="closePinSettingsBtn" type="button" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Set New PIN View (when no PIN is set) -->
+      <form id="setPinForm" class="space-y-3 mt-3">
+        <div>
+          <label for="newPinInput" class="block text-xs font-bold text-slate-700 mb-1">4-Digit PIN Banayein *</label>
+          <input id="newPinInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-center text-lg font-extrabold tracking-[0.5em] focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label for="confirmPinInput" class="block text-xs font-bold text-slate-700 mb-1">PIN Dobara Dalein *</label>
+          <input id="confirmPinInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-center text-lg font-extrabold tracking-[0.5em] focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <p id="setPinError" class="hidden text-xs font-semibold text-rose-600"></p>
+        <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm transition-all">
+          Enable 4-Digit PIN Lock
+        </button>
+      </form>
+
+      <!-- Manage Existing PIN View (when PIN is already set) -->
+      <div id="managePinView" class="hidden space-y-3.5 mt-3">
+        <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-3 flex items-center justify-between gap-2">
+          <div class="text-xs font-bold text-emerald-800 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            PIN Lock Enabled
+          </div>
+          <button id="lockNowBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold transition-colors">
+            Lock Now
+          </button>
+        </div>
+
+        <form id="changePinForm" class="space-y-2.5 pt-1 border-t border-slate-100">
+          <div class="text-xs font-extrabold text-slate-700">Change ya Disable PIN</div>
+          <div>
+            <label for="currentPinInput" class="block text-[11px] font-bold text-slate-600 mb-1">Purana 4-Digit PIN *</label>
+            <input id="currentPinInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-center text-base font-extrabold tracking-[0.5em] focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="updatedPinInput" class="block text-[11px] font-bold text-slate-600 mb-1">Naya 4-Digit PIN <span class="font-normal text-slate-400">(sirf change ke liye)</span></label>
+            <input id="updatedPinInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-center text-base font-extrabold tracking-[0.5em] focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <p id="managePinError" class="hidden text-xs font-semibold text-rose-600"></p>
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button type="submit" class="py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm transition-colors">
+              Change PIN
+            </button>
+            <button id="disablePinBtn" type="button" class="py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs sm:text-sm transition-colors">
+              Disable PIN
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Instant Startup Setup Modal (Non-Dismissible for New Users) -->
+  <div id="startupSetupModal" class="hidden fixed inset-0 z-[55] bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-slate-200 p-6 animate-in">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 7l1.664-3.328A1 1 0 015.558 3h12.884a1 1 0 01.894.672L21 7M3 7h18M3 7v2a3 3 0 006 0V7m0 2a3 3 0 006 0V7m0 2a3 3 0 006 0V7M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" />
+          </svg>
+        </div>
+        <div>
+          <h2 class="font-display font-extrabold text-lg text-slate-900">HisaabKitab mein Swagat Hai!</h2>
+          <p class="text-xs text-slate-500">Shuru karne ke liye apni dukaan ki 3 details bharein</p>
+        </div>
+      </div>
+
+      <form id="startupSetupForm" novalidate class="space-y-3.5">
+        <div>
+          <label for="setupShopName" class="block text-xs font-bold text-slate-700 mb-1">Shop Name (Dukaan ka Naam) <span class="text-rose-500">*</span></label>
+          <input id="setupShopName" type="text" maxlength="50" placeholder="e.g. Sharma Kirana & General Store" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <p id="setupShopErr" class="hidden text-xs font-semibold text-rose-600 mt-1"></p>
+        </div>
+
+        <div>
+          <label for="setupPhone" class="block text-xs font-bold text-slate-700 mb-1">Mobile / Phone Number <span class="text-rose-500">*</span></label>
+          <div class="relative">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">+91</span>
+            <input id="setupPhone" type="tel" maxlength="10" inputmode="numeric" placeholder="10-digit Indian mobile (6-9 se shuru)" class="w-full pl-12 pr-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <p id="setupPhoneErr" class="hidden text-xs font-semibold text-rose-600 mt-1"></p>
+        </div>
+
+        <div>
+          <label for="setupEmail" class="block text-xs font-bold text-slate-700 mb-1">Gmail / Email Address <span class="text-rose-500">*</span></label>
+          <input id="setupEmail" type="email" placeholder="e.g. dukaan@gmail.com" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <p id="setupEmailErr" class="hidden text-xs font-semibold text-rose-600 mt-1"></p>
+        </div>
+
+        <button type="submit" class="w-full py-3.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-extrabold text-sm shadow-sm transition-all mt-1">
+          Save &amp; Start Khata →
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Full-Screen 4-Digit PIN Lock Overlay -->
+  <div id="pinLockOverlay" class="hidden fixed inset-0 z-[70] bg-slate-950/98 backdrop-blur-xl flex items-center justify-center p-4">
+    <div class="w-full max-w-xs text-center space-y-6 animate-in">
+      <div class="space-y-2">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-indigo-600/20 border border-indigo-500/40 text-indigo-400 flex items-center justify-center">
+          <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+        </div>
+        <h2 id="pinLockShopTitle" class="font-display font-extrabold text-xl text-white">HisaabKitab</h2>
+        <p class="text-xs text-slate-400">Khata unlock karne ke liye apna 4-digit PIN dalein</p>
+      </div>
+
+      <!-- 4 PIN Indicator Dots -->
+      <div id="pinDotsRow" class="flex items-center justify-center gap-4 py-1">
+        <span class="pin-dot w-4 h-4 rounded-full border-2 border-slate-600 bg-transparent transition-all"></span>
+        <span class="pin-dot w-4 h-4 rounded-full border-2 border-slate-600 bg-transparent transition-all"></span>
+        <span class="pin-dot w-4 h-4 rounded-full border-2 border-slate-600 bg-transparent transition-all"></span>
+        <span class="pin-dot w-4 h-4 rounded-full border-2 border-slate-600 bg-transparent transition-all"></span>
+      </div>
+
+      <p id="pinLockError" class="text-xs font-bold text-rose-400 min-h-[18px]"></p>
+
+      <!-- Clean Numeric Keypad -->
+      <div class="grid grid-cols-3 gap-3 max-w-[260px] mx-auto">
+        <button type="button" data-pin-key="1" class="pin-key h-14 rounded-2xl bg-slate-800/90 hover:bg-slate-700 active:scale-95 text-white font-display font-bold text-xl border border-slate-700/70 transition-all">1</button>
+        <button type="button" data-pin-key="2" class="pin-key h-14 rounded-2xl bg-slate-800/90 hover:bg-slate-700 active:scale-95 text-white font-display font-bold text-xl border border-slate-700/70 transition-all">2</button>
+        <button type="button" data-pin-key="3" class="pin-key h-14 rounded-2xl bg-slate-800/90 hover:bg-slate-700 active:scale-95 text-white font-display font-bold text-xl border border-slate-700/70 transition-all">3</button>
+        <button type="button" data-pin-key="4" class="pin-key h-14 rounded-2xl bg-slate-800/90 hover:bg-slate-700 active:scale-95 text-white font-display font-bold text-xl border border-slate-700/70 transition-all">4</button>
+        <button type="button" data-pin-key="5" class="pin-key h-14 rounded-2xl bg-slate-800/90 hover:bg-slate-700 active:scale-95 text-white font-display font-bold text-xl border border-slate-700/70 transition-all">5</button>
+        <button type="button" data-pin-key="6" class="pin-key h-14 rounded-2xl bg-slate-800/90 hover:bg-slate-700 active:scale-95 text-white font-display font-bold text-xl border border-slate-700/70 transition-all">6</button>
+        <button type="button" data-pin-key="7" class="pin-key h-14 rounded-2xl bg-slate-800/90 hover:bg-slate-700 active:scale-95 text-white font-display font-bold text-xl border border-slate-700/70 transition-all">7</button>
+        <button type="button" data-pin-key="8" class="pin-key h-14 rounded-2xl bg-slate-800/90 hover:bg-slate-700 active:scale-95 text-white font-display font-bold text-xl border border-slate-700/70 transition-all">8</button>
+        <button type="button" data-pin-key="9" class="pin-key h-14 rounded-2xl bg-slate-800/90 hover:bg-slate-700 active:scale-95 text-white font-display font-bold text-xl border border-slate-700/70 transition-all">9</button>
+        <button type="button" data-pin-key="clear" class="pin-key h-14 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-slate-400 font-bold text-xs uppercase tracking-wider border border-slate-800 transition-all">Clear</button>
+        <button type="button" data-pin-key="0" class="pin-key h-14 rounded-2xl bg-slate-800/90 hover:bg-slate-700 active:scale-95 text-white font-display font-bold text-xl border border-slate-700/70 transition-all">0</button>
+        <button type="button" data-pin-key="back" class="pin-key h-14 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-slate-300 font-bold text-lg border border-slate-800 transition-all">⌫</button>
+      </div>
     </div>
   </div>
 
@@ -460,21 +820,59 @@
       'use strict';
 
       // =========================================================
+      // 0. FIREBASE CONFIGURATION (Replace placeholders to enable Cloud Sync)
+      // =========================================================
+      const firebaseConfig = {
+        apiKey: "YOUR_FIREBASE_API_KEY",
+        authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+        projectId: "YOUR_PROJECT_ID",
+        storageBucket: "YOUR_PROJECT_ID.appspot.com",
+        messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+        appId: "YOUR_FIREBASE_APP_ID"
+      };
+
+      // =========================================================
       // 1. STORAGE KEYS & STATE
       // =========================================================
       const STORAGE_KEYS = {
         ENTRIES: 'hisaabKitab_entries_v1',
-        SHOP_NAME: 'hisaabKitab_shopName_v1'
+        SHOP_NAME: 'hisaabKitab_shopName_v1',
+        UPI_ID: 'hisaabKitab_upiId_v1',
+        OWNER_NAME: 'hisaabKitab_ownerName_v1',
+        OWNER_PHONE: 'hisaabKitab_ownerPhone_v1',
+        OWNER_EMAIL: 'hisaabKitab_ownerEmail_v1',
+        SETUP_DONE: 'hisaabKitab_profileSetupDone_v1',
+        PIN_CODE: 'hisaabKitab_pin_v1'
       };
 
       let entries = [];
       let shopName = 'Apni Dukaan';
+      let shopUpiId = '';
+      let ownerName = '';
+      let ownerPhone = '';
+      let ownerEmail = '';
+      let savedPin = '';
+      let enteredPin = '';
+      let isPinLocked = false;
       let currentFilter = 'all';
       let searchQuery = '';
       let manualType = 'udhaar';
       let editType = 'cash';
       let boardQuickType = 'cash';
       let activeBoardCustomerKey = null;
+
+      // Firebase Runtime State
+      let firebaseReady = false;
+      let fbAuth = null;
+      let fbDb = null;
+      let currentUser = null;
+      let unsubscribeFirestore = null;
+      let isApplyingCloudUpdate = false;
+
+      // Voice Runtime State
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      let recognition = null;
+      let isVoiceListening = false;
 
       // Safe localStorage wrapper
       const storage = {
@@ -483,6 +881,9 @@
         },
         set(key, val) {
           try { localStorage.setItem(key, val); } catch { /* ignore quota/private errors */ }
+        },
+        remove(key) {
+          try { localStorage.removeItem(key); } catch { /* ignore */ }
         }
       };
 
@@ -500,7 +901,6 @@
         return Math.round(parsed * 100) / 100;
       }
 
-      // Integer paise addition to prevent floating-point drift
       function sumAmounts(list) {
         let totalPaise = 0;
         for (const val of list) {
@@ -515,6 +915,10 @@
 
       function formatINR(amount) {
         return '₹' + inrFormatter.format(toSafeAmount(amount));
+      }
+
+      function formatPdfRs(amount) {
+        return 'Rs. ' + inrFormatter.format(toSafeAmount(amount));
       }
 
       function escapeHtml(str) {
@@ -541,9 +945,47 @@
         return digits.slice(0, 10);
       }
 
+      function capitalizeWords(str) {
+        return String(str || '')
+          .split(/\s+/)
+          .filter(Boolean)
+          .map(w => /^[a-zA-Z]/.test(w) ? w.charAt(0).toUpperCase() + w.slice(1) : w)
+          .join(' ');
+      }
+
       // =========================================================
-      // 3. AUTOMATIC DAILY DATE SYSTEM (DYNAMIC SYSTEM DATE)
+      // 3. AUTOMATIC DAILY DATE & OVERDUE HELPERS
       // =========================================================
+      function getTodayYMD() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function isValidYMD(str) {
+        return /^\d{4}-\d{2}-\d{2}$/.test(String(str || ''));
+      }
+
+      function formatDueDateLabel(ymd) {
+        if (!isValidYMD(ymd)) return '';
+        const [y, m, d] = ymd.split('-').map(Number);
+        const dt = new Date(y, m - 1, d);
+        return dt.toLocaleDateString('en-IN', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric'
+        });
+      }
+
+      function isEntryOverdue(entry) {
+        if (!entry || entry.type !== 'udhaar') return false;
+        if (toSafeAmount(entry.amount) <= 0) return false;
+        if (!isValidYMD(entry.dueDate)) return false;
+        return entry.dueDate < getTodayYMD();
+      }
+
       function isSameLocalDay(ts1, ts2) {
         const d1 = new Date(Number(ts1));
         const d2 = new Date(Number(ts2));
@@ -591,7 +1033,63 @@
       }
 
       // =========================================================
-      // 4. DATA LOAD & PERSISTENCE
+      // 4. CUSTOMER TRUST SCORE & OVERDUE MAP (AUTO BADGE)
+      // =========================================================
+      function buildCustomerStatsMap() {
+        const map = new Map();
+        for (const item of entries) {
+          const key = normalizeCustomerKey(item.name);
+          if (!key) continue;
+          if (!map.has(key)) {
+            map.set(key, { pendingList: [], paidList: [], hasOverdue: false });
+          }
+          const st = map.get(key);
+          if (item.type === 'udhaar') {
+            st.pendingList.push(item.amount);
+            if (isEntryOverdue(item)) st.hasOverdue = true;
+          } else if (item.type === 'cash') {
+            st.paidList.push(item.amount);
+          }
+        }
+
+        const result = new Map();
+        for (const [key, st] of map.entries()) {
+          const totalPending = sumAmounts(st.pendingList);
+          const totalPaid = sumAmounts(st.paidList);
+          let trustBadge;
+
+          if (st.hasOverdue || totalPending >= 2000) {
+            trustBadge = {
+              label: 'High Pending',
+              dotClass: 'bg-rose-500',
+              pillClass: 'bg-rose-50 text-rose-700 border-rose-200'
+            };
+          } else if (totalPending === 0 || totalPaid > 0) {
+            trustBadge = {
+              label: 'Trusted',
+              dotClass: 'bg-emerald-500',
+              pillClass: 'bg-emerald-50 text-emerald-700 border-emerald-200'
+            };
+          } else {
+            trustBadge = {
+              label: 'Regular',
+              dotClass: 'bg-amber-400',
+              pillClass: 'bg-amber-50 text-amber-800 border-amber-200'
+            };
+          }
+
+          result.set(key, {
+            totalPending,
+            totalPaid,
+            hasOverdue: st.hasOverdue,
+            trustBadge
+          });
+        }
+        return result;
+      }
+
+      // =========================================================
+      // 5. DATA LOAD & PERSISTENCE (LOCAL + FIREBASE SYNC)
       // =========================================================
       function sanitizeLoadedEntries(arr) {
         if (!Array.isArray(arr)) return [];
@@ -602,6 +1100,7 @@
           type: item.type === 'udhaar' ? 'udhaar' : 'cash',
           note: String(item.note || '').trim(),
           phone: cleanPhone(item.phone),
+          dueDate: item.type === 'udhaar' && isValidYMD(item.dueDate) ? item.dueDate : '',
           createdAt: Number(item.createdAt) || Date.now(),
           paidAt: item.type === 'cash' ? (Number(item.paidAt) || Number(item.createdAt) || Date.now()) : null
         }));
@@ -609,9 +1108,22 @@
 
       function loadInitialData() {
         const savedShop = storage.get(STORAGE_KEYS.SHOP_NAME);
-        if (savedShop && savedShop.trim()) {
-          shopName = savedShop.trim();
-        }
+        if (savedShop && savedShop.trim()) shopName = savedShop.trim();
+
+        const savedUpi = storage.get(STORAGE_KEYS.UPI_ID);
+        if (savedUpi) shopUpiId = savedUpi.trim();
+
+        const savedOwner = storage.get(STORAGE_KEYS.OWNER_NAME);
+        if (savedOwner) ownerName = savedOwner.trim();
+
+        const savedOwnerPhone = storage.get(STORAGE_KEYS.OWNER_PHONE);
+        if (savedOwnerPhone) ownerPhone = cleanPhone(savedOwnerPhone);
+
+        const savedOwnerEmail = storage.get(STORAGE_KEYS.OWNER_EMAIL);
+        if (savedOwnerEmail) ownerEmail = savedOwnerEmail.trim();
+
+        const pin = storage.get(STORAGE_KEYS.PIN_CODE);
+        savedPin = /^\d{4}$/.test(pin || '') ? pin : '';
 
         const rawEntries = storage.get(STORAGE_KEYS.ENTRIES);
         if (rawEntries) {
@@ -625,30 +1137,178 @@
         }
       }
 
-      function saveEntries() {
+      function persistLocal() {
         storage.set(STORAGE_KEYS.ENTRIES, JSON.stringify(entries));
+        storage.set(STORAGE_KEYS.SHOP_NAME, shopName);
+        storage.set(STORAGE_KEYS.UPI_ID, shopUpiId);
+        storage.set(STORAGE_KEYS.OWNER_NAME, ownerName);
+        storage.set(STORAGE_KEYS.OWNER_PHONE, ownerPhone);
+        storage.set(STORAGE_KEYS.OWNER_EMAIL, ownerEmail);
+      }
+
+      function saveEntries(skipCloud = false) {
+        persistLocal();
+        if (!skipCloud) {
+          syncToCloud();
+        }
       }
 
       // =========================================================
-      // 5. DOM REFERENCES
+      // 6. FIREBASE INITIALIZATION & MULTI-DEVICE SYNC
+      // =========================================================
+      function isFirebaseConfigured() {
+        if (typeof window.firebase === 'undefined') return false;
+        if (!firebaseConfig || !firebaseConfig.apiKey || !firebaseConfig.projectId) return false;
+        const vals = Object.values(firebaseConfig).join(' ');
+        if (/YOUR_|REPLACE_|ENTER_/i.test(vals)) return false;
+        return true;
+      }
+
+      function updateAuthUI() {
+        if (currentUser) {
+          els.syncStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+          els.accountSyncLabel.textContent = 'Synced';
+          els.authLoggedOutView.classList.add('hidden');
+          els.authLoggedInView.classList.remove('hidden');
+          els.authUserShop.textContent = shopName;
+          els.authUserOwner.textContent = ownerName ? `Owner: ${ownerName}` : '';
+          els.authUserEmail.textContent = currentUser.email || ownerEmail || '';
+          els.authUserPhone.textContent = ownerPhone ? `Phone: +91 ${ownerPhone}` : '';
+        } else {
+          els.syncStatusDot.className = firebaseReady
+            ? 'w-2 h-2 rounded-full bg-amber-400'
+            : 'w-2 h-2 rounded-full bg-slate-400';
+          els.accountSyncLabel.textContent = 'Sync';
+          els.authLoggedOutView.classList.remove('hidden');
+          els.authLoggedInView.classList.add('hidden');
+        }
+        els.firebaseOfflineNotice.classList.toggle('hidden', firebaseReady);
+      }
+
+      async function syncToCloud() {
+        if (!firebaseReady || !fbDb || !currentUser || isApplyingCloudUpdate) return;
+        try {
+          await fbDb.collection('users').doc(currentUser.uid).set({
+            shopName,
+            shopUpiId,
+            ownerName,
+            ownerPhone,
+            email: currentUser.email || ownerEmail || '',
+            entries,
+            updatedAt: Date.now()
+          }, { merge: true });
+          if (els.authSyncTime) {
+            els.authSyncTime.textContent = 'Synced ' + new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+          }
+        } catch {
+          // Offline persistence queues writes automatically; fail silently
+        }
+      }
+
+      function attachFirestoreListener(uid) {
+        if (!fbDb) return;
+        if (unsubscribeFirestore) {
+          unsubscribeFirestore();
+          unsubscribeFirestore = null;
+        }
+
+        const docRef = fbDb.collection('users').doc(uid);
+        unsubscribeFirestore = docRef.onSnapshot((doc) => {
+          if (doc.exists) {
+            const data = doc.data() || {};
+            isApplyingCloudUpdate = true;
+            if (Array.isArray(data.entries)) {
+              entries = sanitizeLoadedEntries(data.entries);
+            }
+            if (data.shopName && String(data.shopName).trim()) {
+              shopName = String(data.shopName).trim();
+            }
+            if (typeof data.shopUpiId === 'string') {
+              shopUpiId = data.shopUpiId.trim();
+            }
+            if (typeof data.ownerName === 'string') {
+              ownerName = data.ownerName.trim();
+            }
+            if (typeof data.ownerPhone === 'string') {
+              ownerPhone = cleanPhone(data.ownerPhone);
+            }
+            if (typeof data.email === 'string' && data.email.trim()) {
+              ownerEmail = data.email.trim();
+            }
+            persistLocal();
+            renderAll();
+            updateAuthUI();
+            isApplyingCloudUpdate = false;
+          } else {
+            syncToCloud();
+          }
+        }, () => {
+          // Silent fallback to localStorage
+        });
+      }
+
+      function initFirebase() {
+        if (!isFirebaseConfigured()) {
+          firebaseReady = false;
+          updateAuthUI();
+          return;
+        }
+        try {
+          if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+          }
+          fbAuth = firebase.auth();
+          fbDb = firebase.firestore();
+          fbDb.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+          firebaseReady = true;
+
+          fbAuth.onAuthStateChanged((user) => {
+            currentUser = user || null;
+            if (currentUser) {
+              attachFirestoreListener(currentUser.uid);
+            } else if (unsubscribeFirestore) {
+              unsubscribeFirestore();
+              unsubscribeFirestore = null;
+            }
+            updateAuthUI();
+          });
+        } catch {
+          firebaseReady = false;
+          updateAuthUI();
+        }
+      }
+
+      // =========================================================
+      // 7. DOM REFERENCES
       // =========================================================
       const els = {
         shopNameDisplay: document.getElementById('shopNameDisplay'),
         editShopNameBtn: document.getElementById('editShopNameBtn'),
         todayDateDisplay: document.getElementById('todayDateDisplay'),
+        pinLockBtn: document.getElementById('pinLockBtn'),
+        pinActiveDot: document.getElementById('pinActiveDot'),
+        accountSyncBtn: document.getElementById('accountSyncBtn'),
+        accountSyncLabel: document.getElementById('accountSyncLabel'),
+        syncStatusDot: document.getElementById('syncStatusDot'),
 
         statTodayCash: document.getElementById('statTodayCash'),
         statTotalUdhaar: document.getElementById('statTotalUdhaar'),
         statTotalEntries: document.getElementById('statTotalEntries'),
         statUniqueCustomers: document.getElementById('statUniqueCustomers'),
 
+        voiceQuickBtn: document.getElementById('voiceQuickBtn'),
+        voiceQuickLabel: document.getElementById('voiceQuickLabel'),
+
         manualEntryForm: document.getElementById('manualEntryForm'),
         mName: document.getElementById('mName'),
+        customerSuggestList: document.getElementById('customerSuggestList'),
         mAmount: document.getElementById('mAmount'),
         mNote: document.getElementById('mNote'),
         mPhone: document.getElementById('mPhone'),
         mTypeCash: document.getElementById('mTypeCash'),
         mTypeUdhaar: document.getElementById('mTypeUdhaar'),
+        dueDateWrapper: document.getElementById('dueDateWrapper'),
+        mDueDate: document.getElementById('mDueDate'),
 
         searchInput: document.getElementById('searchInput'),
         clearSearchBtn: document.getElementById('clearSearchBtn'),
@@ -673,6 +1333,7 @@
         boardNetBalance: document.getElementById('boardNetBalance'),
         boardNetStatus: document.getElementById('boardNetStatus'),
         boardWhatsappBtn: document.getElementById('boardWhatsappBtn'),
+        boardDownloadPdfBtn: document.getElementById('boardDownloadPdfBtn'),
         boardToggleQuickAddBtn: document.getElementById('boardToggleQuickAddBtn'),
         boardQuickAddForm: document.getElementById('boardQuickAddForm'),
         boardCancelQuickAddBtn: document.getElementById('boardCancelQuickAddBtn'),
@@ -695,18 +1356,78 @@
         editPhone: document.getElementById('editPhone'),
         editTypeCash: document.getElementById('editTypeCash'),
         editTypeUdhaar: document.getElementById('editTypeUdhaar'),
+        editDueDateWrapper: document.getElementById('editDueDateWrapper'),
+        editDueDate: document.getElementById('editDueDate'),
 
-        // Shop Modal
+        // Shop Settings Modal
         shopModal: document.getElementById('shopModal'),
+        closeShopModalBtn: document.getElementById('closeShopModalBtn'),
         shopNameForm: document.getElementById('shopNameForm'),
         shopNameInput: document.getElementById('shopNameInput'),
+        shopUpiInput: document.getElementById('shopUpiInput'),
         cancelShopModalBtn: document.getElementById('cancelShopModalBtn'),
+
+        // Auth / Sync Modal
+        authModal: document.getElementById('authModal'),
+        closeAuthModalBtn: document.getElementById('closeAuthModalBtn'),
+        firebaseOfflineNotice: document.getElementById('firebaseOfflineNotice'),
+        authLoggedOutView: document.getElementById('authLoggedOutView'),
+        authLoggedInView: document.getElementById('authLoggedInView'),
+        authTabLogin: document.getElementById('authTabLogin'),
+        authTabRegister: document.getElementById('authTabRegister'),
+        loginForm: document.getElementById('loginForm'),
+        loginEmail: document.getElementById('loginEmail'),
+        loginPassword: document.getElementById('loginPassword'),
+        loginSubmitBtn: document.getElementById('loginSubmitBtn'),
+        registerForm: document.getElementById('registerForm'),
+        regShopName: document.getElementById('regShopName'),
+        regOwnerName: document.getElementById('regOwnerName'),
+        regPhone: document.getElementById('regPhone'),
+        regEmail: document.getElementById('regEmail'),
+        regPassword: document.getElementById('regPassword'),
+        registerSubmitBtn: document.getElementById('registerSubmitBtn'),
+        authSyncTime: document.getElementById('authSyncTime'),
+        authUserShop: document.getElementById('authUserShop'),
+        authUserOwner: document.getElementById('authUserOwner'),
+        authUserEmail: document.getElementById('authUserEmail'),
+        authUserPhone: document.getElementById('authUserPhone'),
+        forceSyncNowBtn: document.getElementById('forceSyncNowBtn'),
+        logoutBtn: document.getElementById('logoutBtn'),
+
+        // PIN Settings Modal & Lock Overlay
+        pinSettingsModal: document.getElementById('pinSettingsModal'),
+        closePinSettingsBtn: document.getElementById('closePinSettingsBtn'),
+        setPinForm: document.getElementById('setPinForm'),
+        newPinInput: document.getElementById('newPinInput'),
+        confirmPinInput: document.getElementById('confirmPinInput'),
+        setPinError: document.getElementById('setPinError'),
+        managePinView: document.getElementById('managePinView'),
+        lockNowBtn: document.getElementById('lockNowBtn'),
+        changePinForm: document.getElementById('changePinForm'),
+        currentPinInput: document.getElementById('currentPinInput'),
+        updatedPinInput: document.getElementById('updatedPinInput'),
+        managePinError: document.getElementById('managePinError'),
+        disablePinBtn: document.getElementById('disablePinBtn'),
+        pinLockOverlay: document.getElementById('pinLockOverlay'),
+        pinLockShopTitle: document.getElementById('pinLockShopTitle'),
+        pinDotsRow: document.getElementById('pinDotsRow'),
+        pinLockError: document.getElementById('pinLockError'),
+
+        // Startup Setup Modal
+        startupSetupModal: document.getElementById('startupSetupModal'),
+        startupSetupForm: document.getElementById('startupSetupForm'),
+        setupShopName: document.getElementById('setupShopName'),
+        setupPhone: document.getElementById('setupPhone'),
+        setupEmail: document.getElementById('setupEmail'),
+        setupShopErr: document.getElementById('setupShopErr'),
+        setupPhoneErr: document.getElementById('setupPhoneErr'),
+        setupEmailErr: document.getElementById('setupEmailErr'),
 
         toastContainer: document.getElementById('toastContainer')
       };
 
       // =========================================================
-      // 6. TOAST NOTIFICATIONS (WITH OPTIONAL UNDO)
+      // 8. TOAST NOTIFICATIONS (WITH OPTIONAL UNDO)
       // =========================================================
       function showToast(message, options = {}) {
         const { type = 'success', undoAction = null, duration = 4000 } = options;
@@ -752,7 +1473,7 @@
       }
 
       // =========================================================
-      // 7. TYPE TOGGLE STYLING HELPER
+      // 9. TYPE TOGGLE & DUE DATE VISIBILITY HELPER
       // =========================================================
       function applyToggleStyle(cashBtn, udhaarBtn, selected) {
         if (selected === 'cash') {
@@ -764,9 +1485,147 @@
         }
       }
 
+      function syncDueDateVisibility() {
+        if (manualType === 'udhaar') {
+          els.dueDateWrapper.classList.remove('hidden');
+        } else {
+          els.dueDateWrapper.classList.add('hidden');
+          els.mDueDate.value = '';
+        }
+      }
+
+      function syncEditDueDateVisibility() {
+        if (editType === 'udhaar') {
+          els.editDueDateWrapper.classList.remove('hidden');
+        } else {
+          els.editDueDateWrapper.classList.add('hidden');
+          els.editDueDate.value = '';
+        }
+      }
+
       // =========================================================
-      // 8. WHATSAPP BILL / REMINDER GENERATORS
+      // 10. 4-DIGIT KHATA PIN LOCK SYSTEM
       // =========================================================
+      function updatePinHeaderIndicator() {
+        els.pinActiveDot.classList.toggle('hidden', !savedPin);
+      }
+
+      function renderPinDots() {
+        const dots = els.pinDotsRow.querySelectorAll('.pin-dot');
+        dots.forEach((dot, idx) => {
+          if (idx < enteredPin.length) {
+            dot.className = 'pin-dot w-4 h-4 rounded-full border-2 border-indigo-400 bg-indigo-400 scale-110 transition-all';
+          } else {
+            dot.className = 'pin-dot w-4 h-4 rounded-full border-2 border-slate-600 bg-transparent transition-all';
+          }
+        });
+      }
+
+      function showPinLockScreen() {
+        if (!savedPin) return;
+        isPinLocked = true;
+        enteredPin = '';
+        els.pinLockShopTitle.textContent = shopName || 'HisaabKitab';
+        els.pinLockError.textContent = '';
+        renderPinDots();
+        els.pinLockOverlay.classList.remove('hidden');
+      }
+
+      function unlockPinScreen() {
+        isPinLocked = false;
+        enteredPin = '';
+        els.pinLockError.textContent = '';
+        els.pinLockOverlay.classList.add('hidden');
+      }
+
+      function handlePinDigitInput(key) {
+        if (!isPinLocked) return;
+        if (key === 'clear') {
+          enteredPin = '';
+          els.pinLockError.textContent = '';
+          renderPinDots();
+          return;
+        }
+        if (key === 'back') {
+          enteredPin = enteredPin.slice(0, -1);
+          els.pinLockError.textContent = '';
+          renderPinDots();
+          return;
+        }
+        if (!/^\d$/.test(key) || enteredPin.length >= 4) return;
+
+        enteredPin += key;
+        els.pinLockError.textContent = '';
+        renderPinDots();
+
+        if (enteredPin.length === 4) {
+          if (enteredPin === savedPin) {
+            unlockPinScreen();
+            showToast('Khata unlocked!');
+          } else {
+            els.pinLockError.textContent = 'Galat PIN! Dobara try karein';
+            els.pinDotsRow.classList.remove('pin-shake');
+            void els.pinDotsRow.offsetWidth;
+            els.pinDotsRow.classList.add('pin-shake');
+            setTimeout(() => {
+              enteredPin = '';
+              renderPinDots();
+            }, 380);
+          }
+        }
+      }
+
+      function openPinSettingsModal() {
+        els.setPinError.classList.add('hidden');
+        els.managePinError.classList.add('hidden');
+        els.setPinForm.reset();
+        els.changePinForm.reset();
+
+        if (savedPin) {
+          els.setPinForm.classList.add('hidden');
+          els.managePinView.classList.remove('hidden');
+        } else {
+          els.setPinForm.classList.remove('hidden');
+          els.managePinView.classList.add('hidden');
+        }
+        els.pinSettingsModal.classList.remove('hidden');
+      }
+
+      function closePinSettingsModal() {
+        els.pinSettingsModal.classList.add('hidden');
+      }
+
+      // =========================================================
+      // 11. INSTANT STARTUP SETUP MODAL (NEW USERS)
+      // =========================================================
+      function checkStartupSetup() {
+        const isDone = storage.get(STORAGE_KEYS.SETUP_DONE) === '1';
+        if (!isDone) {
+          els.startupSetupModal.classList.remove('hidden');
+          setTimeout(() => els.setupShopName.focus(), 60);
+        }
+      }
+
+      function showFieldError(el, msg) {
+        if (msg) {
+          el.textContent = msg;
+          el.classList.remove('hidden');
+        } else {
+          el.textContent = '';
+          el.classList.add('hidden');
+        }
+      }
+
+      // =========================================================
+      // 12. WHATSAPP BILL / REMINDER WITH DIRECT UPI PAY LINK
+      // =========================================================
+      function buildUpiLink(pendingAmount) {
+        const upi = (shopUpiId || '').trim();
+        const amt = toSafeAmount(pendingAmount);
+        if (!upi || amt <= 0) return '';
+        return `upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent(shopName)}&am=${amt}&cu=INR`;
+      }
+
       function openWhatsApp(entry) {
         const dateFormatted = new Date(Number(entry.createdAt)).toLocaleDateString('en-IN', {
           day: '2-digit',
@@ -775,17 +1634,24 @@
         });
         const amountFormatted = formatINR(entry.amount);
         const itemLine = entry.note ? `📝 *Details:* ${entry.note}\n` : '';
+        const dueLine = entry.type === 'udhaar' && isValidYMD(entry.dueDate)
+          ? `⏰ *Due Date:* ${formatDueDateLabel(entry.dueDate)}${isEntryOverdue(entry) ? ' (OVERDUE)' : ''}\n`
+          : '';
 
         let message = '';
         if (entry.type === 'udhaar') {
+          const upiLink = buildUpiLink(entry.amount);
+          const upiSection = upiLink ? `\n💳 *Direct UPI Pay karein:*\n${upiLink}\n` : '';
           message =
             `Namaste *${entry.name}* ji 🙏\n\n` +
             `*${shopName}* (HisaabKitab) ki taraf se aapka hisaab reminder:\n` +
             `💰 *Udhaar Baaki:* ${amountFormatted}\n` +
             itemLine +
+            dueLine +
             `📅 *Date:* ${dateFormatted}\n` +
-            `📌 *Status:* Pending (Udhaar)\n\n` +
-            `Kripya suvidha anusar payment kar dein. Dhanyavaad! 🙏`;
+            `📌 *Status:* Pending (Udhaar)\n` +
+            upiSection +
+            `\nKripya suvidha anusar payment kar dein. Dhanyavaad! 🙏`;
         } else {
           message =
             `Namaste *${entry.name}* ji 🙏\n\n` +
@@ -820,8 +1686,11 @@
           return `• ${dt}: ${formatINR(item.amount)} [${tag}]${notePart}`;
         }).join('\n');
 
+        const upiLink = buildUpiLink(summary.totalUdhaar);
+        const upiSection = upiLink ? `\n💳 *Direct UPI Pay karein:*\n${upiLink}\n` : '';
+
         const statusLine = summary.totalUdhaar > 0
-          ? `📌 *Net Balance Baaki:* ${formatINR(summary.totalUdhaar)}\nKripya suvidha anusar payment kar dein. Dhanyavaad! 🙏`
+          ? `📌 *Net Balance Baaki:* ${formatINR(summary.totalUdhaar)}${upiSection}\nKripya suvidha anusar payment kar dein. Dhanyavaad! 🙏`
           : `✅ *Net Balance:* ₹0 (Sab Hisaab Clear Hai)\nDhanyavaad! Phir se padharein! 🙏`;
 
         const message =
@@ -842,7 +1711,383 @@
       }
 
       // =========================================================
-      // 9. CUSTOMER KHATA BOARD CALCULATION & RENDERING
+      // 13. 1-CLICK PDF RECEIPT / KHATA STATEMENT (jsPDF + AutoTable)
+      // =========================================================
+      function downloadCustomerPdf(summary) {
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+          showToast('PDF library load nahi hui — internet check karein.', { type: 'error' });
+          return;
+        }
+
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
+        const pageWidth = doc.internal.pageSize.getWidth();
+        const todayStr = new Date().toLocaleDateString('en-IN', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric'
+        });
+
+        doc.setFillColor(79, 70, 229);
+        doc.rect(0, 0, pageWidth, 84, 'F');
+
+        doc.setTextColor(255, 255, 255);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(20);
+        doc.text(shopName, 40, 38);
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(10);
+        doc.text('HisaabKitab — Customer Khata Statement & Bill Receipt', 40, 56);
+        if (shopUpiId) {
+          doc.text(`UPI ID: ${shopUpiId}`, 40, 71);
+        }
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(10);
+        doc.text(`Date: ${todayStr}`, pageWidth - 40, 42, { align: 'right' });
+
+        doc.setFillColor(248, 250, 252);
+        doc.setDrawColor(226, 232, 240);
+        doc.roundedRect(40, 102, pageWidth - 80, 58, 8, 8, 'FD');
+
+        doc.setTextColor(15, 23, 42);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(13);
+        doc.text(`Customer: ${summary.displayName}`, 54, 125);
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(10);
+        doc.setTextColor(71, 85, 105);
+        doc.text(
+          summary.phone ? `Mobile / WhatsApp: +91 ${summary.phone}` : 'Mobile / WhatsApp: Not provided',
+          54,
+          144
+        );
+
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(
+          summary.totalUdhaar > 0 ? 225 : 5,
+          summary.totalUdhaar > 0 ? 29 : 150,
+          summary.totalUdhaar > 0 ? 72 : 105
+        );
+        doc.setFontSize(12);
+        doc.text(
+          `Pending Balance: ${formatPdfRs(summary.totalUdhaar)}`,
+          pageWidth - 54,
+          134,
+          { align: 'right' }
+        );
+
+        const rows = summary.items.map(item => {
+          const dt = new Date(Number(item.createdAt)).toLocaleDateString('en-IN', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric'
+          });
+          return [
+            dt,
+            item.note || '-',
+            item.type === 'udhaar' ? formatPdfRs(item.amount) : '-',
+            item.type === 'cash' ? formatPdfRs(item.amount) : '-'
+          ];
+        });
+
+        doc.autoTable({
+          startY: 178,
+          head: [['Date', 'Item / Note', 'Udhaar (Pending)', 'Cash Jama (Paid)']],
+          body: rows,
+          theme: 'grid',
+          margin: { left: 40, right: 40 },
+          headStyles: {
+            fillColor: [30, 41, 59],
+            textColor: [255, 255, 255],
+            fontStyle: 'bold',
+            fontSize: 10
+          },
+          styles: {
+            font: 'helvetica',
+            fontSize: 9.5,
+            cellPadding: 8,
+            textColor: [30, 41, 59]
+          },
+          columnStyles: {
+            0: { cellWidth: 90 },
+            2: { halign: 'right', textColor: [225, 29, 72], fontStyle: 'bold' },
+            3: { halign: 'right', textColor: [5, 150, 105], fontStyle: 'bold' }
+          }
+        });
+
+        const finalY = (doc.lastAutoTable ? doc.lastAutoTable.finalY : 240) + 20;
+        doc.setFillColor(248, 250, 252);
+        doc.setDrawColor(203, 213, 225);
+        doc.roundedRect(pageWidth - 260, finalY, 220, 74, 6, 6, 'FD');
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(10);
+        doc.setTextColor(71, 85, 105);
+        doc.text('Total Udhaar (Pending):', pageWidth - 248, finalY + 20);
+        doc.text('Total Cash Jama (Paid):', pageWidth - 248, finalY + 38);
+
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(225, 29, 72);
+        doc.text(formatPdfRs(summary.totalUdhaar), pageWidth - 52, finalY + 20, { align: 'right' });
+        doc.setTextColor(5, 150, 105);
+        doc.text(formatPdfRs(summary.totalJama), pageWidth - 52, finalY + 38, { align: 'right' });
+
+        doc.setDrawColor(203, 213, 225);
+        doc.line(pageWidth - 248, finalY + 46, pageWidth - 52, finalY + 46);
+
+        doc.setFontSize(11);
+        doc.setTextColor(15, 23, 42);
+        doc.text('Final Pending Balance:', pageWidth - 248, finalY + 63);
+        doc.setTextColor(
+          summary.totalUdhaar > 0 ? 225 : 5,
+          summary.totalUdhaar > 0 ? 29 : 150,
+          summary.totalUdhaar > 0 ? 72 : 105
+        );
+        doc.text(formatPdfRs(summary.totalUdhaar), pageWidth - 52, finalY + 63, { align: 'right' });
+
+        doc.setFont('helvetica', 'italic');
+        doc.setFontSize(9);
+        doc.setTextColor(148, 163, 184);
+        doc.text('Generated via HisaabKitab Smart Khata App', 40, finalY + 63);
+
+        const safeFileName = summary.displayName.replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '') || 'Customer';
+        doc.save(`HisaabKitab_${safeFileName}_Bill.pdf`);
+        showToast(`PDF Bill download ho gaya! (${summary.displayName})`);
+      }
+
+      // =========================================================
+      // 14. AUTO-COMPLETE EXISTING CUSTOMERS
+      // =========================================================
+      function getUniqueCustomersCatalog() {
+        const map = new Map();
+        const sorted = [...entries].sort((a, b) => Number(b.createdAt) - Number(a.createdAt));
+        for (const item of sorted) {
+          const key = normalizeCustomerKey(item.name);
+          if (!key) continue;
+          if (!map.has(key)) {
+            map.set(key, {
+              name: item.name,
+              phone: cleanPhone(item.phone),
+              pending: item.type === 'udhaar' ? toSafeAmount(item.amount) : 0
+            });
+          } else {
+            const existing = map.get(key);
+            if (!existing.phone && item.phone) {
+              existing.phone = cleanPhone(item.phone);
+            }
+            if (item.type === 'udhaar') {
+              existing.pending = sumAmounts([existing.pending, item.amount]);
+            }
+          }
+        }
+        return Array.from(map.values());
+      }
+
+      function renderCustomerSuggestions(query) {
+        const q = String(query || '').trim().toLowerCase();
+        if (!q) {
+          els.customerSuggestList.classList.add('hidden');
+          els.customerSuggestList.innerHTML = '';
+          return;
+        }
+
+        const matches = getUniqueCustomersCatalog()
+          .filter(c => c.name.toLowerCase().includes(q) || (c.phone && c.phone.includes(q)))
+          .slice(0, 6);
+
+        if (matches.length === 0) {
+          els.customerSuggestList.classList.add('hidden');
+          els.customerSuggestList.innerHTML = '';
+          return;
+        }
+
+        els.customerSuggestList.innerHTML = matches.map(c => `
+          <button
+            type="button"
+            data-suggest-name="${escapeHtml(c.name)}"
+            data-suggest-phone="${escapeHtml(c.phone)}"
+            class="w-full px-3.5 py-2.5 text-left hover:bg-indigo-50/80 transition-colors flex items-center justify-between gap-2"
+          >
+            <div class="min-w-0">
+              <div class="text-sm font-bold text-slate-900 truncate">${escapeHtml(c.name)}</div>
+              <div class="text-[11px] text-slate-500">${c.phone ? '+91 ' + escapeHtml(c.phone) : 'No phone saved'}</div>
+            </div>
+            ${c.pending > 0
+              ? `<span class="shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">${formatINR(c.pending)} Baaki</span>`
+              : `<span class="shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">Clear</span>`
+            }
+          </button>
+        `).join('');
+
+        els.customerSuggestList.classList.remove('hidden');
+      }
+
+      // =========================================================
+      // 15. FIXED VOICE-TO-ENTRY (HTTPS READY, en-IN)
+      // =========================================================
+      function parseQuickVoicePhrase(rawText) {
+        let working = String(rawText || '').trim().replace(/\s+/g, ' ');
+
+        let phone = '';
+        const phoneRegex = /(?:^|[\s,(])(?:\+?91[\s-]?|0)?([6-9](?:[\s-]?\d){9})(?=$|[\s,.)])/g;
+        const phoneMatch = phoneRegex.exec(working);
+        if (phoneMatch) {
+          const digits = phoneMatch[1].replace(/\D/g, '');
+          if (digits.length === 10) {
+            phone = digits;
+            working = (working.slice(0, phoneMatch.index) + ' ' + working.slice(phoneMatch.index + phoneMatch[0].length))
+              .replace(/\s+/g, ' ')
+              .trim();
+          }
+        }
+
+        const udhaarRegex = /\b(udhaar|udhar|udhari|baaki|baki|pending|credit|due|lena hai|dena hai)\b/i;
+        const cashRegex = /\b(cash|paid|jama|diye|diya|received|bill|nakad|nagad)\b/i;
+        let type = manualType;
+        if (udhaarRegex.test(working)) type = 'udhaar';
+        else if (cashRegex.test(working)) type = 'cash';
+
+        let amount = '';
+        let amountMatchStr = '';
+        const numericMatches = [...working.matchAll(/(?:₹|rs\.?|inr)?\s*(\d{1,3}(?:,\d{2,3})+(?:\.\d+)?|\d+(?:\.\d+)?)/gi)];
+        if (numericMatches.length > 0) {
+          let chosen = numericMatches[0];
+          if (numericMatches.length > 1) {
+            const largeMatch = numericMatches.find(m => parseFloat(m[1].replace(/,/g, '')) >= 10);
+            chosen = largeMatch || numericMatches[0];
+          }
+          amount = parseFloat(chosen[1].replace(/,/g, ''));
+          amountMatchStr = chosen[0];
+        }
+
+        let name = '';
+        let rest = working;
+        const connMatch = rest.match(/^([a-zA-Z]+(?:\s+[a-zA-Z]+)?)\s+(?:ji\s+|bhai\s+)?(?:ka|ke|ko|ne|se|ki)\b/i);
+        if (connMatch) {
+          name = connMatch[1].trim();
+          rest = rest.slice(connMatch[0].length).trim();
+        } else {
+          const firstMatch = rest.match(/^([a-zA-Z]+)/);
+          const stopWords = new Set(['udhaar', 'udhar', 'cash', 'jama', 'paid', 'baaki', 'baki', 'rupay', 'rupaye', 'rs', 'bill']);
+          if (firstMatch && !stopWords.has(firstMatch[1].toLowerCase())) {
+            name = firstMatch[1].trim();
+            rest = rest.slice(firstMatch[0].length).trim();
+          }
+        }
+
+        let note = rest;
+        if (amountMatchStr) {
+          const idx = note.toLowerCase().indexOf(amountMatchStr.toLowerCase());
+          if (idx !== -1) {
+            note = note.slice(0, idx) + ' ' + note.slice(idx + amountMatchStr.length);
+          }
+        }
+        note = note
+          .replace(/\b(rupaye|rupay|rupees|rupee|rs\.?|inr|udhaar|udhar|udhari|baaki|baki|pending|credit|cash|paid|jama|diye|diya|received|likh do|likho|kar do|entry|hai)\b/gi, ' ')
+          .replace(/[₹.,!?;:"'-]+/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+
+        return {
+          name: capitalizeWords(name),
+          amount: amount || '',
+          type,
+          phone,
+          note: note ? capitalizeWords(note) : ''
+        };
+      }
+
+      function setQuickVoiceUI(active) {
+        isVoiceListening = active;
+        if (active) {
+          els.voiceQuickBtn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-rose-600 text-white border border-rose-600 text-xs font-bold transition-all animate-pulse';
+          els.voiceQuickLabel.textContent = 'Sun raha hai...';
+        } else {
+          els.voiceQuickBtn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/80 text-xs font-bold transition-all active:scale-95';
+          els.voiceQuickLabel.textContent = 'Bol Kar';
+        }
+      }
+
+      function toggleQuickVoice() {
+        if (!SpeechRecognition) {
+          showToast('Aapka browser Voice Input support nahi karta (Chrome/Edge use karein).', { type: 'info' });
+          return;
+        }
+        if (window.isSecureContext === false) {
+          showToast('Voice Mic sirf HTTPS ya localhost par kaam karta hai.', { type: 'info' });
+          return;
+        }
+
+        if (isVoiceListening && recognition) {
+          try { recognition.stop(); } catch {}
+          setQuickVoiceUI(false);
+          return;
+        }
+
+        try {
+          recognition = new SpeechRecognition();
+          recognition.lang = 'en-IN';
+          recognition.interimResults = false;
+          recognition.continuous = false;
+          recognition.maxAlternatives = 1;
+
+          recognition.onstart = () => {
+            setQuickVoiceUI(true);
+            showToast('Boliye... e.g. "Ramesh 500 udhaar"', { type: 'info', duration: 2500 });
+          };
+
+          recognition.onresult = (event) => {
+            const transcript = event.results[0] && event.results[0][0] ? event.results[0][0].transcript : '';
+            if (!transcript.trim()) return;
+
+            const parsed = parseQuickVoicePhrase(transcript);
+            if (parsed.name) {
+              els.mName.value = parsed.name;
+              const existing = getUniqueCustomersCatalog().find(
+                c => normalizeCustomerKey(c.name) === normalizeCustomerKey(parsed.name)
+              );
+              if (existing && existing.phone && !parsed.phone) {
+                els.mPhone.value = existing.phone;
+              }
+            }
+            if (parsed.phone) els.mPhone.value = parsed.phone;
+            if (parsed.amount) els.mAmount.value = parsed.amount;
+            if (parsed.note) els.mNote.value = parsed.note;
+
+            manualType = parsed.type;
+            applyToggleStyle(els.mTypeCash, els.mTypeUdhaar, manualType);
+            syncDueDateVisibility();
+            showToast(`Form bhar gaya: "${transcript.trim()}"`);
+          };
+
+          recognition.onerror = (event) => {
+            setQuickVoiceUI(false);
+            if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+              showToast('Mic permission deny ho gayi hai. Browser settings mein Microphone allow karein.', { type: 'error' });
+            } else if (event.error === 'no-speech') {
+              showToast('Koi aawaz nahi sunai di — dobara try karein.', { type: 'info' });
+            } else if (event.error !== 'aborted') {
+              showToast('Voice input mein samasya aayi. Kripya type karke likhein.', { type: 'info' });
+            }
+          };
+
+          recognition.onend = () => {
+            setQuickVoiceUI(false);
+            recognition = null;
+          };
+
+          recognition.start();
+        } catch {
+          setQuickVoiceUI(false);
+          showToast('Mic start nahi ho saka. Kripya manually type karein.', { type: 'info' });
+        }
+      }
+
+      // =========================================================
+      // 16. CUSTOMER KHATA BOARD CALCULATION & RENDERING
       // =========================================================
       function getCustomerSummary(customerKey) {
         const items = entries
@@ -905,21 +2150,24 @@
 
         els.boardHistoryList.innerHTML = summary.items.map(item => {
           const isUdhaar = item.type === 'udhaar';
+          const overdue = isEntryOverdue(item);
           const badgeClass = isUdhaar
             ? 'bg-rose-50 text-rose-700 border-rose-200'
             : 'bg-emerald-50 text-emerald-700 border-emerald-200';
           const amtClass = isUdhaar ? 'text-rose-600' : 'text-emerald-700';
 
           return `
-            <div class="rounded-2xl border border-slate-200/85 bg-slate-50/70 p-3 flex items-center justify-between gap-3">
+            <div class="rounded-2xl border ${overdue ? 'border-rose-300 bg-rose-50/40' : 'border-slate-200/85 bg-slate-50/70'} p-3 flex items-center justify-between gap-3">
               <div class="min-w-0">
                 <div class="flex items-center flex-wrap gap-1.5">
                   <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${badgeClass}">
                     ${isUdhaar ? 'Udhaar Baaki' : 'Cash Jama'}
                   </span>
+                  ${overdue ? '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-600 text-white tracking-wide">OVERDUE</span>' : ''}
                   <span class="text-[11px] font-medium text-slate-400">${formatDateTime(item.createdAt)}</span>
                 </div>
                 ${item.note ? `<p class="text-xs font-medium text-slate-700 mt-1 break-words">${escapeHtml(item.note)}</p>` : ''}
+                ${isUdhaar && isValidYMD(item.dueDate) ? `<p class="text-[11px] font-semibold ${overdue ? 'text-rose-600' : 'text-slate-500'} mt-0.5">Due: ${formatDueDateLabel(item.dueDate)}</p>` : ''}
               </div>
               <div class="flex items-center gap-2 shrink-0">
                 <span class="font-display font-extrabold text-sm sm:text-base ${amtClass}">${formatINR(item.amount)}</span>
@@ -953,7 +2201,7 @@
       }
 
       // =========================================================
-      // 10. MAIN DASHBOARD & LIST RENDERING
+      // 17. MAIN DASHBOARD & LIST RENDERING
       // =========================================================
       function renderDashboard() {
         updateLiveHeaderDate();
@@ -992,7 +2240,9 @@
       }
 
       function renderTransactions() {
+        const customerStats = buildCustomerStatsMap();
         const q = searchQuery.trim().toLowerCase();
+
         const filtered = entries
           .filter(item => {
             if (currentFilter !== 'all' && item.type !== currentFilter) return false;
@@ -1003,7 +2253,15 @@
               (item.phone && item.phone.includes(q))
             );
           })
-          .sort((a, b) => Number(b.createdAt) - Number(a.createdAt));
+          .sort((a, b) => {
+            // Push overdue entries / overdue customers to the top
+            const aStats = customerStats.get(normalizeCustomerKey(a.name));
+            const bStats = customerStats.get(normalizeCustomerKey(b.name));
+            const aOverdue = isEntryOverdue(a) ? 2 : (aStats && aStats.hasOverdue ? 1 : 0);
+            const bOverdue = isEntryOverdue(b) ? 2 : (bStats && bStats.hasOverdue ? 1 : 0);
+            if (bOverdue !== aOverdue) return bOverdue - aOverdue;
+            return Number(b.createdAt) - Number(a.createdAt);
+          });
 
         els.filteredCountLabel.textContent = `${filtered.length} ${filtered.length === 1 ? 'entry' : 'entries'}`;
 
@@ -1022,6 +2280,10 @@
 
         els.transactionsList.innerHTML = filtered.map(item => {
           const isUdhaar = item.type === 'udhaar';
+          const entryOverdue = isEntryOverdue(item);
+          const stats = customerStats.get(normalizeCustomerKey(item.name));
+          const trust = stats ? stats.trustBadge : null;
+
           const initial = escapeHtml((item.name || '?').trim().charAt(0).toUpperCase());
           const avatarClass = isUdhaar
             ? 'bg-rose-100 text-rose-700 border-rose-200'
@@ -1031,9 +2293,12 @@
             : 'bg-emerald-50 text-emerald-700 border-emerald-200';
           const badgeLabel = isUdhaar ? 'Udhaar Baaki' : 'Cash Jama';
           const amountClass = isUdhaar ? 'text-rose-600' : 'text-emerald-600';
+          const cardBorderClass = entryOverdue
+            ? 'border-rose-300 ring-1 ring-rose-100'
+            : 'border-slate-200/85 hover:border-slate-300/90';
 
           return `
-            <article data-id="${escapeHtml(item.id)}" class="bg-white rounded-2xl border border-slate-200/85 p-4 shadow-soft hover:border-slate-300/90 transition-all animate-in">
+            <article data-id="${escapeHtml(item.id)}" class="bg-white rounded-2xl border ${cardBorderClass} p-4 shadow-soft transition-all animate-in">
               <div class="flex items-start justify-between gap-3">
                 <div class="flex items-start gap-3 min-w-0">
                   <button
@@ -1055,11 +2320,29 @@
                       >
                         ${escapeHtml(item.name)}
                       </button>
-                      <span class="text-[11px] font-bold px-2 py-0.5 rounded-full border ${badgeClass}">
+                      ${trust ? `
+                        <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${trust.pillClass}">
+                          <span class="w-1.5 h-1.5 rounded-full ${trust.dotClass}"></span>
+                          ${trust.label}
+                        </span>
+                      ` : ''}
+                      ${entryOverdue ? `
+                        <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-600 text-white tracking-wide shadow-xs">
+                          OVERDUE
+                        </span>
+                      ` : ''}
+                    </div>
+                    <div class="flex items-center flex-wrap gap-1.5 mt-1">
+                      <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${badgeClass}">
                         ${badgeLabel}
                       </span>
+                      ${isUdhaar && isValidYMD(item.dueDate) ? `
+                        <span class="text-[11px] font-semibold ${entryOverdue ? 'text-rose-600' : 'text-slate-500'}">
+                          Due: ${formatDueDateLabel(item.dueDate)}
+                        </span>
+                      ` : ''}
                     </div>
-                    ${item.note ? `<p class="text-xs sm:text-sm text-slate-600 mt-0.5 break-words">${escapeHtml(item.note)}</p>` : ''}
+                    ${item.note ? `<p class="text-xs sm:text-sm text-slate-600 mt-1 break-words">${escapeHtml(item.note)}</p>` : ''}
                     <div class="flex items-center flex-wrap gap-x-2.5 gap-y-0.5 mt-1.5 text-[11px] font-medium text-slate-400">
                       <span>${formatDateTime(item.createdAt)}</span>
                       ${item.phone ? `<span>• +91 ${escapeHtml(item.phone)}</span>` : ''}
@@ -1114,6 +2397,7 @@
 
       function renderAll() {
         els.shopNameDisplay.textContent = shopName;
+        updatePinHeaderIndicator();
         renderDashboard();
         renderTransactions();
         if (activeBoardCustomerKey) {
@@ -1122,9 +2406,9 @@
       }
 
       // =========================================================
-      // 11. CRUD OPERATIONS (INSTANT NUMERIC RECALCULATION)
+      // 18. CRUD OPERATIONS (INSTANT NUMERIC RECALCULATION)
       // =========================================================
-      function addEntry({ name, amount, type, note, phone }) {
+      function addEntry({ name, amount, type, note, phone, dueDate = '' }) {
         const cleanName = String(name || '').trim();
         const safeAmt = toSafeAmount(amount);
         if (!cleanName || safeAmt <= 0) {
@@ -1133,15 +2417,17 @@
         }
 
         const now = Date.now();
+        const finalType = type === 'udhaar' ? 'udhaar' : 'cash';
         const newEntry = {
           id: 'ent-' + now + '-' + Math.random().toString(36).slice(2, 7),
           name: cleanName,
           amount: safeAmt,
-          type: type === 'udhaar' ? 'udhaar' : 'cash',
+          type: finalType,
           note: String(note || '').trim(),
           phone: cleanPhone(phone),
+          dueDate: finalType === 'udhaar' && isValidYMD(dueDate) ? dueDate : '',
           createdAt: now,
-          paidAt: type === 'cash' ? now : null
+          paidAt: finalType === 'cash' ? now : null
         };
 
         entries.unshift(newEntry);
@@ -1156,6 +2442,7 @@
         if (idx === -1) return;
         const prev = { ...entries[idx] };
         entries[idx].type = 'cash';
+        entries[idx].dueDate = '';
         entries[idx].paidAt = Date.now();
         saveEntries();
         renderAll();
@@ -1190,35 +2477,187 @@
       }
 
       // =========================================================
-      // 12. EVENT LISTENERS
+      // 19. EVENT LISTENERS
       // =========================================================
+
+      // Startup Setup Form Validation (Non-Dismissible)
+      els.setupShopName.addEventListener('input', () => showFieldError(els.setupShopErr, ''));
+      els.setupPhone.addEventListener('input', (e) => {
+        e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10);
+        showFieldError(els.setupPhoneErr, '');
+      });
+      els.setupEmail.addEventListener('input', () => showFieldError(els.setupEmailErr, ''));
+
+      els.startupSetupForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const sName = els.setupShopName.value.trim();
+        const sPhone = els.setupPhone.value.trim();
+        const sEmail = els.setupEmail.value.trim();
+        let valid = true;
+
+        if (!sName) {
+          showFieldError(els.setupShopErr, 'Kripya apni dukaan ka naam likhein.');
+          valid = false;
+        } else {
+          showFieldError(els.setupShopErr, '');
+        }
+
+        if (!/^[6-9]\d{9}$/.test(sPhone)) {
+          showFieldError(els.setupPhoneErr, 'Sahi 10-digit Indian mobile number dalein (6-9 se shuru).');
+          valid = false;
+        } else {
+          showFieldError(els.setupPhoneErr, '');
+        }
+
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(sEmail)) {
+          showFieldError(els.setupEmailErr, 'Sahi Gmail / Email address dalein (e.g. name@gmail.com).');
+          valid = false;
+        } else {
+          showFieldError(els.setupEmailErr, '');
+        }
+
+        if (!valid) return;
+
+        shopName = sName;
+        ownerPhone = sPhone;
+        ownerEmail = sEmail;
+        storage.set(STORAGE_KEYS.SETUP_DONE, '1');
+        saveEntries();
+        renderAll();
+        updateAuthUI();
+        els.startupSetupModal.classList.add('hidden');
+        showToast(`Swagat hai, ${shopName}! Aapka khata tayar hai.`);
+      });
+
+      // PIN Lock & Settings Listeners
+      els.pinLockBtn.addEventListener('click', openPinSettingsModal);
+      els.closePinSettingsBtn.addEventListener('click', closePinSettingsModal);
+      els.pinSettingsModal.addEventListener('click', (e) => {
+        if (e.target === els.pinSettingsModal) closePinSettingsModal();
+      });
+
+      [els.newPinInput, els.confirmPinInput, els.currentPinInput, els.updatedPinInput].forEach(inp => {
+        inp.addEventListener('input', (e) => {
+          e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
+        });
+      });
+
+      els.setPinForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const p1 = els.newPinInput.value.trim();
+        const p2 = els.confirmPinInput.value.trim();
+        if (!/^\d{4}$/.test(p1)) {
+          showFieldError(els.setPinError, 'Kripya exact 4 digits ka numeric PIN dalein.');
+          return;
+        }
+        if (p1 !== p2) {
+          showFieldError(els.setPinError, 'Dono PIN match nahi ho rahe hain.');
+          return;
+        }
+        savedPin = p1;
+        storage.set(STORAGE_KEYS.PIN_CODE, savedPin);
+        updatePinHeaderIndicator();
+        closePinSettingsModal();
+        showToast('4-Digit PIN Lock ON ho gaya!');
+      });
+
+      els.lockNowBtn.addEventListener('click', () => {
+        closePinSettingsModal();
+        showPinLockScreen();
+      });
+
+      els.changePinForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const cur = els.currentPinInput.value.trim();
+        const next = els.updatedPinInput.value.trim();
+        if (cur !== savedPin) {
+          showFieldError(els.managePinError, 'Purana PIN galat hai.');
+          return;
+        }
+        if (!/^\d{4}$/.test(next)) {
+          showFieldError(els.managePinError, 'Naya 4-digit numeric PIN dalein.');
+          return;
+        }
+        savedPin = next;
+        storage.set(STORAGE_KEYS.PIN_CODE, savedPin);
+        updatePinHeaderIndicator();
+        closePinSettingsModal();
+        showToast('Khata PIN update ho gaya!');
+      });
+
+      els.disablePinBtn.addEventListener('click', () => {
+        const cur = els.currentPinInput.value.trim();
+        if (cur !== savedPin) {
+          showFieldError(els.managePinError, 'Disable karne ke liye purana 4-digit PIN dalein.');
+          return;
+        }
+        savedPin = '';
+        storage.remove(STORAGE_KEYS.PIN_CODE);
+        updatePinHeaderIndicator();
+        closePinSettingsModal();
+        showToast('PIN Lock disable ho gaya.', { type: 'info' });
+      });
+
+      document.querySelectorAll('.pin-key').forEach(btn => {
+        btn.addEventListener('click', () => handlePinDigitInput(btn.dataset.pinKey));
+      });
+
+      // Voice Quick Entry Button
+      els.voiceQuickBtn.addEventListener('click', toggleQuickVoice);
+
+      // Customer Auto-Complete Events
+      els.mName.addEventListener('input', (e) => {
+        renderCustomerSuggestions(e.target.value);
+      });
+      els.mName.addEventListener('focus', (e) => {
+        if (e.target.value.trim()) renderCustomerSuggestions(e.target.value);
+      });
+      els.customerSuggestList.addEventListener('click', (e) => {
+        const item = e.target.closest('button[data-suggest-name]');
+        if (!item) return;
+        els.mName.value = item.dataset.suggestName;
+        if (item.dataset.suggestPhone) {
+          els.mPhone.value = item.dataset.suggestPhone;
+        }
+        els.customerSuggestList.classList.add('hidden');
+        els.mAmount.focus();
+      });
+      document.addEventListener('click', (e) => {
+        if (!els.mName.contains(e.target) && !els.customerSuggestList.contains(e.target)) {
+          els.customerSuggestList.classList.add('hidden');
+        }
+      });
 
       // Primary Form ("Hisaab Likhein")
       els.mTypeCash.addEventListener('click', () => {
         manualType = 'cash';
         applyToggleStyle(els.mTypeCash, els.mTypeUdhaar, manualType);
+        syncDueDateVisibility();
       });
       els.mTypeUdhaar.addEventListener('click', () => {
         manualType = 'udhaar';
         applyToggleStyle(els.mTypeCash, els.mTypeUdhaar, manualType);
+        syncDueDateVisibility();
       });
 
       els.manualEntryForm.addEventListener('submit', (e) => {
         e.preventDefault();
+        els.customerSuggestList.classList.add('hidden');
         const created = addEntry({
           name: els.mName.value,
           amount: els.mAmount.value,
           type: manualType,
           note: els.mNote.value,
-          phone: els.mPhone.value
+          phone: els.mPhone.value,
+          dueDate: manualType === 'udhaar' ? els.mDueDate.value : ''
         });
         if (!created) return;
 
         els.manualEntryForm.reset();
         manualType = 'udhaar';
         applyToggleStyle(els.mTypeCash, els.mTypeUdhaar, manualType);
+        syncDueDateVisibility();
 
-        // Immediately open Customer Khata Board for this customer
         openKhataBoard(created.name);
       });
 
@@ -1233,6 +2672,12 @@
         if (!activeBoardCustomerKey) return;
         const summary = getCustomerSummary(activeBoardCustomerKey);
         if (summary) openCustomerBoardWhatsApp(summary);
+      });
+
+      els.boardDownloadPdfBtn.addEventListener('click', () => {
+        if (!activeBoardCustomerKey) return;
+        const summary = getCustomerSummary(activeBoardCustomerKey);
+        if (summary) downloadCustomerPdf(summary);
       });
 
       els.boardToggleQuickAddBtn.addEventListener('click', () => {
@@ -1342,8 +2787,10 @@
         els.editAmount.value = toSafeAmount(entry.amount);
         els.editNote.value = entry.note || '';
         els.editPhone.value = entry.phone || '';
+        els.editDueDate.value = isValidYMD(entry.dueDate) ? entry.dueDate : '';
         editType = entry.type;
         applyToggleStyle(els.editTypeCash, els.editTypeUdhaar, editType);
+        syncEditDueDateVisibility();
         els.editModal.classList.remove('hidden');
       }
 
@@ -1354,10 +2801,12 @@
       els.editTypeCash.addEventListener('click', () => {
         editType = 'cash';
         applyToggleStyle(els.editTypeCash, els.editTypeUdhaar, editType);
+        syncEditDueDateVisibility();
       });
       els.editTypeUdhaar.addEventListener('click', () => {
         editType = 'udhaar';
         applyToggleStyle(els.editTypeCash, els.editTypeUdhaar, editType);
+        syncEditDueDateVisibility();
       });
       els.closeEditModalBtn.addEventListener('click', closeEditModal);
       els.cancelEditModalBtn.addEventListener('click', closeEditModal);
@@ -1386,6 +2835,7 @@
           type: editType,
           note: els.editNote.value.trim(),
           phone: cleanPhone(els.editPhone.value),
+          dueDate: editType === 'udhaar' && isValidYMD(els.editDueDate.value) ? els.editDueDate.value : '',
           paidAt: editType === 'cash'
             ? (prevType === 'udhaar' ? Date.now() : (Number(entries[idx].paidAt) || Number(entries[idx].createdAt)))
             : null
@@ -1397,55 +2847,193 @@
         showToast('Entry update ho gayi!');
       });
 
-      // Shop Name Modal
+      // Shop Settings Modal (Shop Name + UPI ID)
+      function closeShopModal() {
+        els.shopModal.classList.add('hidden');
+      }
       els.editShopNameBtn.addEventListener('click', () => {
         els.shopNameInput.value = shopName;
+        els.shopUpiInput.value = shopUpiId;
         els.shopModal.classList.remove('hidden');
         setTimeout(() => els.shopNameInput.focus(), 50);
       });
-      els.cancelShopModalBtn.addEventListener('click', () => {
-        els.shopModal.classList.add('hidden');
-      });
+      els.closeShopModalBtn.addEventListener('click', closeShopModal);
+      els.cancelShopModalBtn.addEventListener('click', closeShopModal);
       els.shopModal.addEventListener('click', (e) => {
-        if (e.target === els.shopModal) els.shopModal.classList.add('hidden');
+        if (e.target === els.shopModal) closeShopModal();
       });
       els.shopNameForm.addEventListener('submit', (e) => {
         e.preventDefault();
         const val = els.shopNameInput.value.trim();
         if (!val) return;
         shopName = val;
-        storage.set(STORAGE_KEYS.SHOP_NAME, shopName);
+        shopUpiId = els.shopUpiInput.value.trim();
+        saveEntries();
         els.shopNameDisplay.textContent = shopName;
-        els.shopModal.classList.add('hidden');
-        showToast(`Shop naam "${shopName}" save ho gaya!`);
+        updateAuthUI();
+        closeShopModal();
+        showToast(shopUpiId ? 'Shop settings aur UPI ID save ho gayi!' : `Shop naam "${shopName}" save ho gaya!`);
       });
 
-      // Escape key closes open modals
+      // Account / Cloud Sync Modal Events
+      function closeAuthModal() {
+        els.authModal.classList.add('hidden');
+      }
+      els.accountSyncBtn.addEventListener('click', () => {
+        updateAuthUI();
+        els.authModal.classList.remove('hidden');
+      });
+      els.closeAuthModalBtn.addEventListener('click', closeAuthModal);
+      els.authModal.addEventListener('click', (e) => {
+        if (e.target === els.authModal) closeAuthModal();
+      });
+
+      els.authTabLogin.addEventListener('click', () => {
+        els.loginForm.classList.remove('hidden');
+        els.registerForm.classList.add('hidden');
+        els.authTabLogin.className = 'py-2 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-xs transition-all';
+        els.authTabRegister.className = 'py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all';
+      });
+      els.authTabRegister.addEventListener('click', () => {
+        els.loginForm.classList.add('hidden');
+        els.registerForm.classList.remove('hidden');
+        els.authTabRegister.className = 'py-2 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-xs transition-all';
+        els.authTabLogin.className = 'py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all';
+        if (!els.regShopName.value && shopName !== 'Apni Dukaan') els.regShopName.value = shopName;
+        if (!els.regPhone.value && ownerPhone) els.regPhone.value = ownerPhone;
+        if (!els.regEmail.value && ownerEmail) els.regEmail.value = ownerEmail;
+      });
+
+      els.loginForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!firebaseReady || !fbAuth) {
+          showToast('Cloud Sync ke liye pehle firebaseConfig mein keys add karein.', { type: 'info' });
+          return;
+        }
+        els.loginSubmitBtn.disabled = true;
+        els.loginSubmitBtn.textContent = 'Logging in...';
+        try {
+          await fbAuth.signInWithEmailAndPassword(els.loginEmail.value.trim(), els.loginPassword.value);
+          els.loginForm.reset();
+          closeAuthModal();
+          showToast('Login successful! Cloud data sync ho raha hai.');
+        } catch (err) {
+          showToast(err && err.message ? err.message : 'Login failed. Email/Password check karein.', { type: 'error' });
+        } finally {
+          els.loginSubmitBtn.disabled = false;
+          els.loginSubmitBtn.textContent = 'Login & Sync Data';
+        }
+      });
+
+      els.registerForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!firebaseReady || !fbAuth) {
+          showToast('Cloud Sync ke liye pehle firebaseConfig mein keys add karein.', { type: 'info' });
+          return;
+        }
+        els.registerSubmitBtn.disabled = true;
+        els.registerSubmitBtn.textContent = 'Creating account...';
+        try {
+          const newShop = els.regShopName.value.trim();
+          const newOwner = els.regOwnerName.value.trim();
+          const newPhone = cleanPhone(els.regPhone.value);
+          const newEmail = els.regEmail.value.trim();
+          const cred = await fbAuth.createUserWithEmailAndPassword(newEmail, els.regPassword.value);
+          shopName = newShop || shopName;
+          ownerName = newOwner;
+          ownerPhone = newPhone;
+          ownerEmail = newEmail;
+          storage.set(STORAGE_KEYS.SETUP_DONE, '1');
+          persistLocal();
+          if (cred.user && fbDb) {
+            await fbDb.collection('users').doc(cred.user.uid).set({
+              shopName,
+              shopUpiId,
+              ownerName,
+              ownerPhone,
+              email: cred.user.email || ownerEmail,
+              entries,
+              updatedAt: Date.now()
+            }, { merge: true });
+          }
+          els.registerForm.reset();
+          renderAll();
+          updateAuthUI();
+          closeAuthModal();
+          showToast('Account ban gaya! Multi-device Cloud Sync on hai.');
+        } catch (err) {
+          showToast(err && err.message ? err.message : 'Registration failed.', { type: 'error' });
+        } finally {
+          els.registerSubmitBtn.disabled = false;
+          els.registerSubmitBtn.textContent = 'Create Account & Enable Sync';
+        }
+      });
+
+      els.forceSyncNowBtn.addEventListener('click', async () => {
+        await syncToCloud();
+        showToast('Cloud Sync complete!');
+      });
+
+      els.logoutBtn.addEventListener('click', async () => {
+        if (!fbAuth) return;
+        try {
+          await fbAuth.signOut();
+          closeAuthModal();
+          showToast('Logout ho gaya. Local data is device par safe hai.', { type: 'info' });
+        } catch {
+          showToast('Logout mein error aaya.', { type: 'error' });
+        }
+      });
+
+      // Keyboard Support (PIN keypad + Escape to close dismissible modals)
       document.addEventListener('keydown', (e) => {
+        if (isPinLocked) {
+          if (/^\d$/.test(e.key)) {
+            e.preventDefault();
+            handlePinDigitInput(e.key);
+          } else if (e.key === 'Backspace') {
+            e.preventDefault();
+            handlePinDigitInput('back');
+          }
+          return;
+        }
+
         if (e.key === 'Escape') {
+          els.customerSuggestList.classList.add('hidden');
+          // Do NOT dismiss startupSetupModal on Escape
+          if (!els.startupSetupModal.classList.contains('hidden')) return;
           if (!els.editModal.classList.contains('hidden')) closeEditModal();
-          else if (!els.shopModal.classList.contains('hidden')) els.shopModal.classList.add('hidden');
+          else if (!els.shopModal.classList.contains('hidden')) closeShopModal();
+          else if (!els.authModal.classList.contains('hidden')) closeAuthModal();
+          else if (!els.pinSettingsModal.classList.contains('hidden')) closePinSettingsModal();
           else if (!els.khataBoardModal.classList.contains('hidden')) closeKhataBoard();
         }
       });
 
-      // Refresh live date & today's cash automatically when day changes or tab regains focus
+      // Refresh live date, today's cash & overdue badges automatically
       window.addEventListener('focus', () => {
-        renderDashboard();
+        renderAll();
       });
       setInterval(() => {
-        renderDashboard();
+        renderAll();
       }, 60000);
 
       // =========================================================
-      // 13. INITIALIZE APP
+      // 20. INITIALIZE APP
       // =========================================================
       function init() {
         updateLiveHeaderDate();
         loadInitialData();
         applyToggleStyle(els.mTypeCash, els.mTypeUdhaar, manualType);
+        syncDueDateVisibility();
         applyToggleStyle(els.bTypeCash, els.bTypeUdhaar, boardQuickType);
+        initFirebase();
         renderAll();
+
+        if (savedPin) {
+          showPinLockScreen();
+        }
+        checkStartupSetup();
       }
 
       init();
