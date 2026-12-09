@@ -31,6 +31,8 @@
   <!-- jsPDF & jsPDF-AutoTable CDNs -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <!-- QRCode.js CDN for Dynamic Counter UPI QR -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     body {
       background-color: #F8FAFC;
@@ -257,7 +259,15 @@
           <!-- Optional Due Date (Shown ONLY when Udhaar / Baaki is selected) -->
           <div id="dueDateWrapper" class="animate-in">
             <label for="mDueDate" class="block text-xs font-bold text-slate-700 mb-1.5">Wapsi ki Tarikh (Due Date) <span class="text-slate-400 font-normal">(Optional)</span></label>
-            <input id="mDueDate" type="date" class="w-full px-3.5 py-2.5 rounded-xl bg-rose-50/40 border border-rose-200/80 text-sm font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-400 transition-all" />
+            <div class="relative">
+              <input id="mDueDate" type="text" placeholder="dd-mm-yyyy" maxlength="10" inputmode="numeric" autocomplete="off" class="w-full pl-3.5 pr-11 py-2.5 rounded-xl bg-rose-50/40 border border-rose-200/80 text-sm font-semibold text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-400 transition-all" />
+              <input id="mDueDatePicker" type="date" tabindex="-1" aria-hidden="true" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 opacity-0 pointer-events-none" />
+              <button id="mDueDatePickerBtn" type="button" title="Calendar se tarikh chunein" aria-label="Open calendar picker" class="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-rose-600 hover:bg-rose-100/80 transition-colors">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+              </button>
+            </div>
           </div>
 
           <button type="submit" class="w-full py-3.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-extrabold text-sm shadow-sm transition-all flex items-center justify-center gap-2">
@@ -329,6 +339,12 @@
         </div>
         <h3 class="font-display font-bold text-slate-800 text-sm">Koi entry nahi mili</h3>
         <p id="emptyStateSub" class="text-xs text-slate-500 mt-1">Upar form mein customer ka hisaab likhein aur Confirm &amp; Save dabayein.</p>
+        <button id="emptyLoadDemoBtn" type="button" class="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/80 text-xs font-bold transition-colors">
+          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+          Demo Data Dekhein
+        </button>
       </div>
     </section>
   </main>
@@ -400,6 +416,53 @@
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
             <span>Download PDF Bill</span>
+          </button>
+        </div>
+
+        <!-- Pending Balance Actions: Show Pay QR & Full Settle / Clear (Shown only if pending > 0) -->
+        <div id="boardPendingActionsRow" class="hidden grid grid-cols-2 gap-2.5">
+          <button id="boardShowQrBtn" type="button" class="py-2.5 px-3 rounded-xl bg-violet-600 hover:bg-violet-700 active:scale-[0.98] text-white text-xs sm:text-sm font-extrabold shadow-xs transition-all flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+            </svg>
+            <span>Show Pay QR</span>
+          </button>
+          <button id="boardFullSettleBtn" type="button" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-xs sm:text-sm font-extrabold shadow-xs transition-all flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+            <span>Full Settle / Clear</span>
+          </button>
+        </div>
+
+        <!-- Dynamic Counter UPI QR Card (Hidden by default) -->
+        <div id="boardQrCard" class="hidden rounded-2xl bg-gradient-to-br from-violet-50 to-white border-2 border-violet-200 p-4 text-center space-y-3 animate-in">
+          <!-- Missing UPI ID Inline Prompt -->
+          <div id="qrMissingUpiBox" class="hidden space-y-2.5 text-left">
+            <div class="text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2.5">
+              Pehle apni Shop ka UPI ID set karein (e.g. 9876543210@ybl):
+            </div>
+            <div class="flex gap-2">
+              <input id="qrInlineUpiInput" type="text" placeholder="yourname@okaxis" class="flex-1 px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-violet-500" />
+              <button id="qrInlineUpiSaveBtn" type="button" class="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold">
+                Save &amp; QR
+              </button>
+            </div>
+          </div>
+
+          <!-- Scannable QR Display -->
+          <div id="qrReadyBox" class="hidden space-y-2">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-violet-700">Scan &amp; Pay via any UPI App</div>
+            <div id="qrShopNameText" class="font-display font-bold text-sm text-slate-900"></div>
+            <div id="qrAmountText" class="font-display font-extrabold text-2xl text-rose-600"></div>
+            <div class="inline-block p-3 bg-white rounded-2xl border border-slate-200 shadow-soft mx-auto">
+              <div id="qrCodeContainer" class="flex items-center justify-center"></div>
+            </div>
+            <div id="qrUpiIdText" class="text-[11px] font-semibold text-slate-500"></div>
+          </div>
+
+          <button id="closeQrCardBtn" type="button" class="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors">
+            Close QR
           </button>
         </div>
 
@@ -490,7 +553,15 @@
         </div>
         <div id="editDueDateWrapper">
           <label for="editDueDate" class="block text-xs font-bold text-slate-700 mb-1">Wapsi ki Tarikh (Due Date)</label>
-          <input id="editDueDate" type="date" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <div class="relative">
+            <input id="editDueDate" type="text" placeholder="dd-mm-yyyy" maxlength="10" inputmode="numeric" autocomplete="off" class="w-full pl-3.5 pr-11 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input id="editDueDatePicker" type="date" tabindex="-1" aria-hidden="true" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 opacity-0 pointer-events-none" />
+            <button id="editDueDatePickerBtn" type="button" title="Calendar se tarikh chunein" aria-label="Open calendar picker" class="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition-colors">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+            </button>
+          </div>
         </div>
         <div>
           <label for="editNote" class="block text-xs font-bold text-slate-700 mb-1">Item / Note</label>
@@ -516,7 +587,7 @@
     </div>
   </div>
 
-  <!-- Shop Settings Modal (Shop Name + Custom UPI ID) -->
+  <!-- Shop Settings Modal (Shop Name + Custom UPI ID + Demo Data) -->
   <div id="shopModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-sm rounded-3xl shadow-2xl border border-slate-200 p-5 animate-in">
       <div class="flex items-center justify-between mb-1">
@@ -527,7 +598,7 @@
           </svg>
         </button>
       </div>
-      <p class="text-xs text-slate-500 mb-4">Yeh details aapke WhatsApp bills, reminders aur PDF receipts par dikhengi.</p>
+      <p class="text-xs text-slate-500 mb-4">Yeh details aapke WhatsApp bills, reminders, UPI QR aur PDF receipts par dikhengi.</p>
       <form id="shopNameForm" class="space-y-3.5">
         <div>
           <label for="shopNameInput" class="block text-xs font-bold text-slate-700 mb-1">Apni Dukaan ka Naam *</label>
@@ -536,13 +607,21 @@
         <div>
           <label for="shopUpiInput" class="block text-xs font-bold text-slate-700 mb-1">Shopkeeper's UPI ID <span class="text-slate-400 font-normal">(Optional)</span></label>
           <input id="shopUpiInput" type="text" maxlength="60" placeholder="e.g. 9876543210@ybl or shop@okaxis" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-medium text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          <p class="text-[11px] text-slate-400 mt-1">Udhaar WhatsApp reminder mein direct UPI Pay link jud jayega.</p>
+          <p class="text-[11px] text-slate-400 mt-1">Udhaar WhatsApp reminder aur Counter QR mein use hoga.</p>
         </div>
         <div class="flex gap-2 pt-1">
           <button type="button" id="cancelShopModalBtn" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold text-sm hover:bg-slate-50">Cancel</button>
           <button type="submit" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">Save Settings</button>
         </div>
       </form>
+
+      <!-- Subtle Demo Data Option for Judges / Quick Testing -->
+      <div class="mt-4 pt-3.5 border-t border-slate-100 flex items-center justify-between gap-2">
+        <span class="text-[11px] font-medium text-slate-400">Testing / Demo?</span>
+        <button id="shopLoadDemoBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 text-xs font-bold transition-colors">
+          Demo Data Dekhein
+        </button>
+      </div>
     </div>
   </div>
 
@@ -675,7 +754,7 @@
         </button>
       </div>
 
-      <!-- Set New PIN View (when no PIN is set) -->
+      <!-- Set New PIN View -->
       <form id="setPinForm" class="space-y-3 mt-3">
         <div>
           <label for="newPinInput" class="block text-xs font-bold text-slate-700 mb-1">4-Digit PIN Banayein *</label>
@@ -691,7 +770,7 @@
         </button>
       </form>
 
-      <!-- Manage Existing PIN View (when PIN is already set) -->
+      <!-- Manage Existing PIN View -->
       <div id="managePinView" class="hidden space-y-3.5 mt-3">
         <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-3 flex items-center justify-between gap-2">
           <div class="text-xs font-bold text-emerald-800 flex items-center gap-1.5">
@@ -727,7 +806,7 @@
     </div>
   </div>
 
-  <!-- Instant Startup Setup Modal (Non-Dismissible for New Users) -->
+  <!-- Instant Startup Setup Modal -->
   <div id="startupSetupModal" class="hidden fixed inset-0 z-[55] bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-slate-200 p-6 animate-in">
       <div class="flex items-center gap-3 mb-4">
@@ -766,6 +845,9 @@
 
         <button type="submit" class="w-full py-3.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-extrabold text-sm shadow-sm transition-all mt-1">
           Save &amp; Start Khata →
+        </button>
+        <button id="skipStartupSetupBtn" type="button" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200/80 active:scale-[0.99] text-slate-600 hover:text-slate-800 font-bold text-xs sm:text-sm transition-all">
+          Skip for Now
         </button>
       </form>
     </div>
@@ -820,15 +902,16 @@
       'use strict';
 
       // =========================================================
-      // 0. FIREBASE CONFIGURATION (Replace placeholders to enable Cloud Sync)
+      // 0. FIREBASE CONFIGURATION (EXACT CONFIG UNTOUCHED)
       // =========================================================
       const firebaseConfig = {
-        apiKey: "YOUR_FIREBASE_API_KEY",
-        authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-        projectId: "YOUR_PROJECT_ID",
-        storageBucket: "YOUR_PROJECT_ID.appspot.com",
-        messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-        appId: "YOUR_FIREBASE_APP_ID"
+        apiKey: "AIzaSyCv8DONgEs5pOhnSdsYVcJ1jo_fJ-JPy-M",
+        authDomain: "hisaabkitab-a56bd.firebaseapp.com",
+        projectId: "hisaabkitab-a56bd",
+        storageBucket: "hisaabkitab-a56bd.firebasestorage.app",
+        messagingSenderId: "856632899376",
+        appId: "1:856632899376:web:89c34bed5cdce7617afaf5",
+        measurementId: "G-WC8W67L3V8"
       };
 
       // =========================================================
@@ -956,16 +1039,78 @@
       // =========================================================
       // 3. AUTOMATIC DAILY DATE & OVERDUE HELPERS
       // =========================================================
+      function getOffsetYMD(daysOffset) {
+        const d = new Date();
+        d.setDate(d.getDate() + daysOffset);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
       function getTodayYMD() {
-        const now = new Date();
-        const y = now.getFullYear();
-        const m = String(now.getMonth() + 1).padStart(2, '0');
-        const d = String(now.getDate()).padStart(2, '0');
-        return `${y}-${m}-${d}`;
+        return getOffsetYMD(0);
       }
 
       function isValidYMD(str) {
         return /^\d{4}-\d{2}-\d{2}$/.test(String(str || ''));
+      }
+
+      function formatDmyInput(raw) {
+        const digits = String(raw || '').replace(/\D/g, '').slice(0, 8);
+        if (digits.length <= 2) return digits;
+        if (digits.length <= 4) return `${digits.slice(0, 2)}-${digits.slice(2)}`;
+        return `${digits.slice(0, 2)}-${digits.slice(2, 4)}-${digits.slice(4)}`;
+      }
+
+      function ymdToDmy(ymd) {
+        if (!isValidYMD(ymd)) return '';
+        const [y, m, d] = ymd.split('-');
+        return `${d}-${m}-${y}`;
+      }
+
+      function dmyToYmd(dmy) {
+        const str = String(dmy || '').trim();
+        if (isValidYMD(str)) return str;
+        const match = str.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+        if (!match) return '';
+        const day = Number(match[1]);
+        const month = Number(match[2]);
+        const year = Number(match[3]);
+        if (month < 1 || month > 12 || day < 1 || day > 31 || year < 1900 || year > 2100) return '';
+        const dt = new Date(year, month - 1, day);
+        if (dt.getFullYear() !== year || dt.getMonth() !== month - 1 || dt.getDate() !== day) return '';
+        return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      }
+
+      function bindHybridDateInput(textEl, pickerEl, btnEl) {
+        textEl.addEventListener('input', () => {
+          const formatted = formatDmyInput(textEl.value);
+          textEl.value = formatted;
+          const ymd = dmyToYmd(formatted);
+          pickerEl.value = ymd || '';
+        });
+
+        btnEl.addEventListener('click', () => {
+          const currentYmd = dmyToYmd(textEl.value);
+          if (currentYmd) pickerEl.value = currentYmd;
+          if (typeof pickerEl.showPicker === 'function') {
+            try {
+              pickerEl.showPicker();
+              return;
+            } catch { /* fallback below */ }
+          }
+          pickerEl.focus();
+          pickerEl.click();
+        });
+
+        pickerEl.addEventListener('change', () => {
+          if (isValidYMD(pickerEl.value)) {
+            textEl.value = ymdToDmy(pickerEl.value);
+          } else {
+            textEl.value = '';
+          }
+        });
       }
 
       function formatDueDateLabel(ymd) {
@@ -979,9 +1124,12 @@
         });
       }
 
+      function isEntryPendingUdhaar(entry) {
+        return Boolean(entry && entry.type === 'udhaar' && !entry.settled && toSafeAmount(entry.amount) > 0);
+      }
+
       function isEntryOverdue(entry) {
-        if (!entry || entry.type !== 'udhaar') return false;
-        if (toSafeAmount(entry.amount) <= 0) return false;
+        if (!isEntryPendingUdhaar(entry)) return false;
         if (!isValidYMD(entry.dueDate)) return false;
         return entry.dueDate < getTodayYMD();
       }
@@ -1044,7 +1192,7 @@
             map.set(key, { pendingList: [], paidList: [], hasOverdue: false });
           }
           const st = map.get(key);
-          if (item.type === 'udhaar') {
+          if (isEntryPendingUdhaar(item)) {
             st.pendingList.push(item.amount);
             if (isEntryOverdue(item)) st.hasOverdue = true;
           } else if (item.type === 'cash') {
@@ -1089,7 +1237,7 @@
       }
 
       // =========================================================
-      // 5. DATA LOAD & PERSISTENCE (LOCAL + FIREBASE SYNC)
+      // 5. DATA LOAD, SAMPLE DATA & PERSISTENCE
       // =========================================================
       function sanitizeLoadedEntries(arr) {
         if (!Array.isArray(arr)) return [];
@@ -1098,12 +1246,92 @@
           name: String(item.name || 'Customer').trim(),
           amount: toSafeAmount(item.amount),
           type: item.type === 'udhaar' ? 'udhaar' : 'cash',
+          settled: Boolean(item.settled),
           note: String(item.note || '').trim(),
           phone: cleanPhone(item.phone),
           dueDate: item.type === 'udhaar' && isValidYMD(item.dueDate) ? item.dueDate : '',
           createdAt: Number(item.createdAt) || Date.now(),
           paidAt: item.type === 'cash' ? (Number(item.paidAt) || Number(item.createdAt) || Date.now()) : null
         }));
+      }
+
+      function buildSampleEntries() {
+        const now = Date.now();
+        return [
+          {
+            id: 'sample-1-' + now,
+            name: 'Rajesh Verma',
+            amount: 1450,
+            type: 'udhaar',
+            settled: false,
+            note: 'Ration + Tel + Atta',
+            phone: '9876543210',
+            dueDate: getOffsetYMD(-3), // Past due -> OVERDUE + High Pending
+            createdAt: now - 1000 * 60 * 60 * 24 * 5,
+            paidAt: null
+          },
+          {
+            id: 'sample-2-' + now,
+            name: 'Suresh Tailors',
+            amount: 2500,
+            type: 'udhaar',
+            settled: false,
+            note: '2 Suit Stitching + Lining',
+            phone: '9811223344',
+            dueDate: getOffsetYMD(4), // >= 2000 -> High Pending
+            createdAt: now - 1000 * 60 * 60 * 12,
+            paidAt: null
+          },
+          {
+            id: 'sample-3-' + now,
+            name: 'Mohan Gupta',
+            amount: 850,
+            type: 'udhaar',
+            settled: false,
+            note: '2 Shirt Silai',
+            phone: '9922334455',
+            dueDate: getOffsetYMD(5), // < 2000 & not overdue -> Regular
+            createdAt: now - 1000 * 60 * 90,
+            paidAt: null
+          },
+          {
+            id: 'sample-4-' + now,
+            name: 'Priya Sharma',
+            amount: 1200,
+            type: 'cash',
+            settled: false,
+            note: 'Kurti Stitching (Cash Paid)',
+            phone: '9765432109',
+            dueDate: '',
+            createdAt: now - 1000 * 60 * 40,
+            paidAt: now - 1000 * 60 * 40
+          },
+          {
+            id: 'sample-5-' + now,
+            name: 'Amit Patel',
+            amount: 600,
+            type: 'cash',
+            settled: false,
+            note: 'Dry Fruits + Ghee',
+            phone: '9822001122',
+            dueDate: '',
+            createdAt: now - 1000 * 60 * 15,
+            paidAt: now - 1000 * 60 * 15
+          }
+        ];
+      }
+
+      function handleLoadSampleData() {
+        if (entries.length > 0) {
+          const ok = confirm('Aapke khate mein pehle se entries hain. Kya aap 5 sample demo entries add karna chahte hain?');
+          if (!ok) return;
+        }
+        const samples = buildSampleEntries();
+        entries = [...samples, ...entries];
+        saveEntries();
+        renderAll();
+        closeShopModal();
+        showToast('Sample demo data load ho gaya!');
       }
 
       function loadInitialData() {
@@ -1201,7 +1429,7 @@
             els.authSyncTime.textContent = 'Synced ' + new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
           }
         } catch {
-          // Offline persistence queues writes automatically; fail silently
+          // Offline persistence queues writes automatically
         }
       }
 
@@ -1309,6 +1537,8 @@
         mTypeUdhaar: document.getElementById('mTypeUdhaar'),
         dueDateWrapper: document.getElementById('dueDateWrapper'),
         mDueDate: document.getElementById('mDueDate'),
+        mDueDatePicker: document.getElementById('mDueDatePicker'),
+        mDueDatePickerBtn: document.getElementById('mDueDatePickerBtn'),
 
         searchInput: document.getElementById('searchInput'),
         clearSearchBtn: document.getElementById('clearSearchBtn'),
@@ -1319,6 +1549,7 @@
         transactionsList: document.getElementById('transactionsList'),
         emptyState: document.getElementById('emptyState'),
         emptyStateSub: document.getElementById('emptyStateSub'),
+        emptyLoadDemoBtn: document.getElementById('emptyLoadDemoBtn'),
 
         // Customer Khata Board Modal
         khataBoardModal: document.getElementById('khataBoardModal'),
@@ -1334,6 +1565,19 @@
         boardNetStatus: document.getElementById('boardNetStatus'),
         boardWhatsappBtn: document.getElementById('boardWhatsappBtn'),
         boardDownloadPdfBtn: document.getElementById('boardDownloadPdfBtn'),
+        boardPendingActionsRow: document.getElementById('boardPendingActionsRow'),
+        boardShowQrBtn: document.getElementById('boardShowQrBtn'),
+        boardFullSettleBtn: document.getElementById('boardFullSettleBtn'),
+        boardQrCard: document.getElementById('boardQrCard'),
+        qrMissingUpiBox: document.getElementById('qrMissingUpiBox'),
+        qrInlineUpiInput: document.getElementById('qrInlineUpiInput'),
+        qrInlineUpiSaveBtn: document.getElementById('qrInlineUpiSaveBtn'),
+        qrReadyBox: document.getElementById('qrReadyBox'),
+        qrShopNameText: document.getElementById('qrShopNameText'),
+        qrAmountText: document.getElementById('qrAmountText'),
+        qrCodeContainer: document.getElementById('qrCodeContainer'),
+        qrUpiIdText: document.getElementById('qrUpiIdText'),
+        closeQrCardBtn: document.getElementById('closeQrCardBtn'),
         boardToggleQuickAddBtn: document.getElementById('boardToggleQuickAddBtn'),
         boardQuickAddForm: document.getElementById('boardQuickAddForm'),
         boardCancelQuickAddBtn: document.getElementById('boardCancelQuickAddBtn'),
@@ -1358,6 +1602,8 @@
         editTypeUdhaar: document.getElementById('editTypeUdhaar'),
         editDueDateWrapper: document.getElementById('editDueDateWrapper'),
         editDueDate: document.getElementById('editDueDate'),
+        editDueDatePicker: document.getElementById('editDueDatePicker'),
+        editDueDatePickerBtn: document.getElementById('editDueDatePickerBtn'),
 
         // Shop Settings Modal
         shopModal: document.getElementById('shopModal'),
@@ -1366,6 +1612,7 @@
         shopNameInput: document.getElementById('shopNameInput'),
         shopUpiInput: document.getElementById('shopUpiInput'),
         cancelShopModalBtn: document.getElementById('cancelShopModalBtn'),
+        shopLoadDemoBtn: document.getElementById('shopLoadDemoBtn'),
 
         // Auth / Sync Modal
         authModal: document.getElementById('authModal'),
@@ -1422,6 +1669,7 @@
         setupShopErr: document.getElementById('setupShopErr'),
         setupPhoneErr: document.getElementById('setupPhoneErr'),
         setupEmailErr: document.getElementById('setupEmailErr'),
+        skipStartupSetupBtn: document.getElementById('skipStartupSetupBtn'),
 
         toastContainer: document.getElementById('toastContainer')
       };
@@ -1491,6 +1739,7 @@
         } else {
           els.dueDateWrapper.classList.add('hidden');
           els.mDueDate.value = '';
+          els.mDueDatePicker.value = '';
         }
       }
 
@@ -1500,6 +1749,7 @@
         } else {
           els.editDueDateWrapper.classList.add('hidden');
           els.editDueDate.value = '';
+          els.editDueDatePicker.value = '';
         }
       }
 
@@ -1617,13 +1867,52 @@
       }
 
       // =========================================================
-      // 12. WHATSAPP BILL / REMINDER WITH DIRECT UPI PAY LINK
+      // 12. WHATSAPP BILL / REMINDER & DYNAMIC COUNTER UPI QR
       // =========================================================
       function buildUpiLink(pendingAmount) {
         const upi = (shopUpiId || '').trim();
         const amt = toSafeAmount(pendingAmount);
         if (!upi || amt <= 0) return '';
         return `upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent(shopName)}&am=${amt}&cu=INR`;
+      }
+
+      function renderCounterQrCard(summary) {
+        if (!summary || summary.totalUdhaar <= 0) {
+          els.boardQrCard.classList.add('hidden');
+          return;
+        }
+
+        els.boardQrCard.classList.remove('hidden');
+
+        if (!shopUpiId || !shopUpiId.trim()) {
+          els.qrMissingUpiBox.classList.remove('hidden');
+          els.qrReadyBox.classList.add('hidden');
+          els.qrInlineUpiInput.value = '';
+          setTimeout(() => els.qrInlineUpiInput.focus(), 50);
+          showToast('Pehle apni Shop ka UPI ID set karein.', { type: 'info' });
+          return;
+        }
+
+        const upiUrl = buildUpiLink(summary.totalUdhaar);
+        els.qrMissingUpiBox.classList.add('hidden');
+        els.qrReadyBox.classList.remove('hidden');
+        els.qrShopNameText.textContent = shopName;
+        els.qrAmountText.textContent = formatINR(summary.totalUdhaar);
+        els.qrUpiIdText.textContent = `UPI ID: ${shopUpiId}`;
+        els.qrCodeContainer.innerHTML = '';
+
+        if (typeof window.QRCode === 'function') {
+          new window.QRCode(els.qrCodeContainer, {
+            text: upiUrl,
+            width: 176,
+            height: 176,
+            colorDark: '#0F172A',
+            colorLight: '#FFFFFF',
+            correctLevel: window.QRCode.CorrectLevel.M
+          });
+        } else {
+          els.qrCodeContainer.innerHTML = `<p class="text-xs text-rose-600 p-3">QR library load nahi hui — internet check karein.</p>`;
+        }
       }
 
       function openWhatsApp(entry) {
@@ -1634,12 +1923,12 @@
         });
         const amountFormatted = formatINR(entry.amount);
         const itemLine = entry.note ? `📝 *Details:* ${entry.note}\n` : '';
-        const dueLine = entry.type === 'udhaar' && isValidYMD(entry.dueDate)
+        const dueLine = isEntryPendingUdhaar(entry) && isValidYMD(entry.dueDate)
           ? `⏰ *Due Date:* ${formatDueDateLabel(entry.dueDate)}${isEntryOverdue(entry) ? ' (OVERDUE)' : ''}\n`
           : '';
 
         let message = '';
-        if (entry.type === 'udhaar') {
+        if (isEntryPendingUdhaar(entry)) {
           const upiLink = buildUpiLink(entry.amount);
           const upiSection = upiLink ? `\n💳 *Direct UPI Pay karein:*\n${upiLink}\n` : '';
           message =
@@ -1681,7 +1970,7 @@
 
         const recentLines = summary.items.slice(0, 5).map(item => {
           const dt = new Date(Number(item.createdAt)).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
-          const tag = item.type === 'udhaar' ? 'Udhaar' : 'Jama';
+          const tag = item.type === 'udhaar' ? (item.settled ? 'Udhaar-Cleared' : 'Udhaar') : 'Jama';
           const notePart = item.note ? ` (${item.note})` : '';
           return `• ${dt}: ${formatINR(item.amount)} [${tag}]${notePart}`;
         }).join('\n');
@@ -1795,7 +2084,7 @@
 
         doc.autoTable({
           startY: 178,
-          head: [['Date', 'Item / Note', 'Udhaar (Pending)', 'Cash Jama (Paid)']],
+          head: [['Date', 'Item / Note', 'Udhaar', 'Cash Jama (Paid)']],
           body: rows,
           theme: 'grid',
           margin: { left: 40, right: 40 },
@@ -1826,7 +2115,7 @@
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(10);
         doc.setTextColor(71, 85, 105);
-        doc.text('Total Udhaar (Pending):', pageWidth - 248, finalY + 20);
+        doc.text('Pending Udhaar:', pageWidth - 248, finalY + 20);
         doc.text('Total Cash Jama (Paid):', pageWidth - 248, finalY + 38);
 
         doc.setFont('helvetica', 'bold');
@@ -1871,14 +2160,14 @@
             map.set(key, {
               name: item.name,
               phone: cleanPhone(item.phone),
-              pending: item.type === 'udhaar' ? toSafeAmount(item.amount) : 0
+              pending: isEntryPendingUdhaar(item) ? toSafeAmount(item.amount) : 0
             });
           } else {
             const existing = map.get(key);
             if (!existing.phone && item.phone) {
               existing.phone = cleanPhone(item.phone);
             }
-            if (item.type === 'udhaar') {
+            if (isEntryPendingUdhaar(item)) {
               existing.pending = sumAmounts([existing.pending, item.amount]);
             }
           }
@@ -2100,7 +2389,7 @@
         const phoneItem = items.find(i => cleanPhone(i.phone).length === 10);
         const phone = phoneItem ? cleanPhone(phoneItem.phone) : '';
 
-        const totalUdhaar = sumAmounts(items.filter(i => i.type === 'udhaar').map(i => i.amount));
+        const totalUdhaar = sumAmounts(items.filter(i => isEntryPendingUdhaar(i)).map(i => i.amount));
         const totalJama = sumAmounts(items.filter(i => i.type === 'cash').map(i => i.amount));
         const netBalance = totalUdhaar;
 
@@ -2134,6 +2423,14 @@
         els.boardTotalJama.textContent = formatINR(summary.totalJama);
         els.boardNetBalance.textContent = formatINR(summary.netBalance);
 
+        // Show/Hide Pending Actions (Show Pay QR & Full Settle / Clear)
+        if (summary.totalUdhaar > 0) {
+          els.boardPendingActionsRow.classList.remove('hidden');
+        } else {
+          els.boardPendingActionsRow.classList.add('hidden');
+          els.boardQrCard.classList.add('hidden');
+        }
+
         if (summary.netBalance > 0) {
           els.boardNetCard.className = 'rounded-2xl bg-amber-50 border border-amber-200/90 p-3 text-center';
           els.boardNetBalance.className = 'font-display font-extrabold text-base sm:text-lg text-rose-600 mt-0.5 truncate';
@@ -2149,29 +2446,41 @@
         els.boardHistoryCount.textContent = `${summary.items.length} ${summary.items.length === 1 ? 'entry' : 'entries'}`;
 
         els.boardHistoryList.innerHTML = summary.items.map(item => {
-          const isUdhaar = item.type === 'udhaar';
+          const isPending = isEntryPendingUdhaar(item);
+          const isSettledUdhaar = item.type === 'udhaar' && item.settled;
           const overdue = isEntryOverdue(item);
-          const badgeClass = isUdhaar
+          const badgeClass = isPending
             ? 'bg-rose-50 text-rose-700 border-rose-200'
-            : 'bg-emerald-50 text-emerald-700 border-emerald-200';
-          const amtClass = isUdhaar ? 'text-rose-600' : 'text-emerald-700';
+            : isSettledUdhaar
+              ? 'bg-slate-100 text-slate-600 border-slate-200'
+              : 'bg-emerald-50 text-emerald-700 border-emerald-200';
+          const badgeText = isPending
+            ? 'Udhaar Baaki'
+            : isSettledUdhaar
+              ? 'Udhaar (Cleared)'
+              : 'Cash Jama';
+          const amtClass = isPending
+            ? 'text-rose-600'
+            : isSettledUdhaar
+              ? 'text-slate-500 line-through'
+              : 'text-emerald-700';
 
           return `
             <div class="rounded-2xl border ${overdue ? 'border-rose-300 bg-rose-50/40' : 'border-slate-200/85 bg-slate-50/70'} p-3 flex items-center justify-between gap-3">
               <div class="min-w-0">
                 <div class="flex items-center flex-wrap gap-1.5">
                   <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${badgeClass}">
-                    ${isUdhaar ? 'Udhaar Baaki' : 'Cash Jama'}
+                    ${badgeText}
                   </span>
                   ${overdue ? '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-600 text-white tracking-wide">OVERDUE</span>' : ''}
                   <span class="text-[11px] font-medium text-slate-400">${formatDateTime(item.createdAt)}</span>
                 </div>
                 ${item.note ? `<p class="text-xs font-medium text-slate-700 mt-1 break-words">${escapeHtml(item.note)}</p>` : ''}
-                ${isUdhaar && isValidYMD(item.dueDate) ? `<p class="text-[11px] font-semibold ${overdue ? 'text-rose-600' : 'text-slate-500'} mt-0.5">Due: ${formatDueDateLabel(item.dueDate)}</p>` : ''}
+                ${isPending && isValidYMD(item.dueDate) ? `<p class="text-[11px] font-semibold ${overdue ? 'text-rose-600' : 'text-slate-500'} mt-0.5">Due: ${formatDueDateLabel(item.dueDate)}</p>` : ''}
               </div>
               <div class="flex items-center gap-2 shrink-0">
                 <span class="font-display font-extrabold text-sm sm:text-base ${amtClass}">${formatINR(item.amount)}</span>
-                ${isUdhaar ? `
+                ${isPending ? `
                   <button type="button" data-board-action="mark-paid" data-id="${escapeHtml(item.id)}" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition-colors">
                     Jama ✓
                   </button>
@@ -2186,6 +2495,7 @@
         const key = normalizeCustomerKey(customerName);
         if (!key) return;
         activeBoardCustomerKey = key;
+        els.boardQrCard.classList.add('hidden');
         els.boardQuickAddForm.classList.add('hidden');
         els.boardQuickAddForm.reset();
         boardQuickType = 'cash';
@@ -2196,8 +2506,47 @@
 
       function closeKhataBoard() {
         activeBoardCustomerKey = null;
+        els.boardQrCard.classList.add('hidden');
         els.khataBoardModal.classList.add('hidden');
         els.boardQuickAddForm.classList.add('hidden');
+      }
+
+      function handleFullSettleCustomer() {
+        if (!activeBoardCustomerKey) return;
+        const summary = getCustomerSummary(activeBoardCustomerKey);
+        if (!summary || summary.totalUdhaar <= 0) return;
+
+        const pendingAmt = summary.totalUdhaar;
+        const ok = confirm(`Clear full pending ₹${inrFormatter.format(pendingAmt)} for ${summary.displayName}?`);
+        if (!ok) return;
+
+        const now = Date.now();
+
+        // Mark all pending udhaar entries for this customer as settled
+        entries = entries.map(item => {
+          if (normalizeCustomerKey(item.name) === activeBoardCustomerKey && isEntryPendingUdhaar(item)) {
+            return { ...item, settled: true };
+          }
+          return item;
+        });
+
+        // Record a new Cash / Jama entry for exact pending amount
+        entries.unshift({
+          id: 'ent-' + now + '-' + Math.random().toString(36).slice(2, 7),
+          name: summary.displayName,
+          amount: pendingAmt,
+          type: 'cash',
+          settled: false,
+          note: 'Full Hisaab Cleared',
+          phone: cleanPhone(summary.phone),
+          dueDate: '',
+          createdAt: now,
+          paidAt: now
+        });
+
+        saveEntries();
+        renderAll();
+        showToast(`${summary.displayName} ka poora hisaab (${formatINR(pendingAmt)}) clear ho gaya!`);
       }
 
       // =========================================================
@@ -2214,7 +2563,7 @@
           const amt = toSafeAmount(item.amount);
           uniqueNames.add(normalizeCustomerKey(item.name));
 
-          if (item.type === 'udhaar') {
+          if (isEntryPendingUdhaar(item)) {
             totalUdhaarList.push(amt);
           } else if (item.type === 'cash') {
             const cashTs = Number(item.paidAt) || Number(item.createdAt);
@@ -2232,7 +2581,7 @@
         els.statTotalEntries.textContent = String(entries.length);
         els.statUniqueCustomers.textContent = `${uniqueNames.size} ${uniqueNames.size === 1 ? 'Customer' : 'Customers'}`;
 
-        const udhaarCount = entries.filter(e => e.type === 'udhaar').length;
+        const udhaarCount = entries.filter(e => isEntryPendingUdhaar(e)).length;
         const cashCount = entries.filter(e => e.type === 'cash').length;
         els.countAll.textContent = String(entries.length);
         els.countUdhaar.textContent = String(udhaarCount);
@@ -2245,7 +2594,8 @@
 
         const filtered = entries
           .filter(item => {
-            if (currentFilter !== 'all' && item.type !== currentFilter) return false;
+            if (currentFilter === 'udhaar' && !isEntryPendingUdhaar(item)) return false;
+            if (currentFilter === 'cash' && item.type !== 'cash') return false;
             if (!q) return true;
             return (
               item.name.toLowerCase().includes(q) ||
@@ -2254,7 +2604,6 @@
             );
           })
           .sort((a, b) => {
-            // Push overdue entries / overdue customers to the top
             const aStats = customerStats.get(normalizeCustomerKey(a.name));
             const bStats = customerStats.get(normalizeCustomerKey(b.name));
             const aOverdue = isEntryOverdue(a) ? 2 : (aStats && aStats.hasOverdue ? 1 : 0);
@@ -2273,26 +2622,38 @@
             : currentFilter === 'udhaar'
               ? 'Badhai ho! Koi udhaar baaki nahi hai.'
               : 'Upar form mein customer ka hisaab likhein aur Confirm & Save dabayein.';
+          els.emptyLoadDemoBtn.classList.toggle('hidden', entries.length > 0);
           return;
         }
 
         els.emptyState.classList.add('hidden');
 
         els.transactionsList.innerHTML = filtered.map(item => {
-          const isUdhaar = item.type === 'udhaar';
+          const isPending = isEntryPendingUdhaar(item);
+          const isSettledUdhaar = item.type === 'udhaar' && item.settled;
           const entryOverdue = isEntryOverdue(item);
           const stats = customerStats.get(normalizeCustomerKey(item.name));
           const trust = stats ? stats.trustBadge : null;
 
           const initial = escapeHtml((item.name || '?').trim().charAt(0).toUpperCase());
-          const avatarClass = isUdhaar
+          const avatarClass = isPending
             ? 'bg-rose-100 text-rose-700 border-rose-200'
             : 'bg-emerald-100 text-emerald-700 border-emerald-200';
-          const badgeClass = isUdhaar
+          const badgeClass = isPending
             ? 'bg-rose-50 text-rose-700 border-rose-200'
-            : 'bg-emerald-50 text-emerald-700 border-emerald-200';
-          const badgeLabel = isUdhaar ? 'Udhaar Baaki' : 'Cash Jama';
-          const amountClass = isUdhaar ? 'text-rose-600' : 'text-emerald-600';
+            : isSettledUdhaar
+              ? 'bg-slate-100 text-slate-600 border-slate-200'
+              : 'bg-emerald-50 text-emerald-700 border-emerald-200';
+          const badgeLabel = isPending
+            ? 'Udhaar Baaki'
+            : isSettledUdhaar
+              ? 'Udhaar (Cleared)'
+              : 'Cash Jama';
+          const amountClass = isPending
+            ? 'text-rose-600'
+            : isSettledUdhaar
+              ? 'text-slate-400 line-through'
+              : 'text-emerald-600';
           const cardBorderClass = entryOverdue
             ? 'border-rose-300 ring-1 ring-rose-100'
             : 'border-slate-200/85 hover:border-slate-300/90';
@@ -2336,7 +2697,7 @@
                       <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${badgeClass}">
                         ${badgeLabel}
                       </span>
-                      ${isUdhaar && isValidYMD(item.dueDate) ? `
+                      ${isPending && isValidYMD(item.dueDate) ? `
                         <span class="text-[11px] font-semibold ${entryOverdue ? 'text-rose-600' : 'text-slate-500'}">
                           Due: ${formatDueDateLabel(item.dueDate)}
                         </span>
@@ -2360,7 +2721,7 @@
               <!-- Action Row -->
               <div class="mt-3.5 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
                 <div class="flex flex-wrap items-center gap-2">
-                  ${isUdhaar ? `
+                  ${isPending ? `
                     <button type="button" data-action="mark-paid" data-id="${escapeHtml(item.id)}" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold shadow-xs transition-all">
                       <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
@@ -2373,7 +2734,7 @@
                     <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
                       <path d="M20.52 3.48A11.86 11.86 0 0012.05 0C5.49 0 .16 5.33.16 11.89c0 2.1.55 4.14 1.59 5.95L0 24l6.33-1.66a11.86 11.86 0 005.72 1.46h.01c6.55 0 11.89-5.33 11.89-11.89 0-3.18-1.24-6.16-3.43-8.43zm-8.47 18.31h-.01a9.87 9.87 0 01-5.03-1.38l-.36-.21-3.76.99 1-3.66-.24-.38a9.87 9.87 0 01-1.51-5.26c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.12 1.03 6.99 2.9a9.83 9.83 0 012.89 6.99c0 5.46-4.44 9.9-9.87 9.9zm5.42-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.48-1.76-1.66-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z"/>
                     </svg>
-                    ${isUdhaar ? 'Reminder Bhejein' : 'WhatsApp Bill'}
+                    ${isPending ? 'Reminder Bhejein' : 'WhatsApp Bill'}
                   </button>
                 </div>
 
@@ -2423,6 +2784,7 @@
           name: cleanName,
           amount: safeAmt,
           type: finalType,
+          settled: false,
           note: String(note || '').trim(),
           phone: cleanPhone(phone),
           dueDate: finalType === 'udhaar' && isValidYMD(dueDate) ? dueDate : '',
@@ -2442,6 +2804,7 @@
         if (idx === -1) return;
         const prev = { ...entries[idx] };
         entries[idx].type = 'cash';
+        entries[idx].settled = false;
         entries[idx].dueDate = '';
         entries[idx].paidAt = Date.now();
         saveEntries();
@@ -2480,13 +2843,23 @@
       // 19. EVENT LISTENERS
       // =========================================================
 
-      // Startup Setup Form Validation (Non-Dismissible)
+      // Startup Setup Form Validation + Skip for Now
       els.setupShopName.addEventListener('input', () => showFieldError(els.setupShopErr, ''));
       els.setupPhone.addEventListener('input', (e) => {
         e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10);
         showFieldError(els.setupPhoneErr, '');
       });
       els.setupEmail.addEventListener('input', () => showFieldError(els.setupEmailErr, ''));
+
+      els.skipStartupSetupBtn.addEventListener('click', () => {
+        showFieldError(els.setupShopErr, '');
+        showFieldError(els.setupPhoneErr, '');
+        showFieldError(els.setupEmailErr, '');
+        shopName = 'Apni Dukaan';
+        storage.set(STORAGE_KEYS.SETUP_DONE, '1');
+        els.shopNameDisplay.textContent = shopName;
+        els.startupSetupModal.classList.add('hidden');
+      });
 
       els.startupSetupForm.addEventListener('submit', (e) => {
         e.preventDefault();
@@ -2602,6 +2975,10 @@
         btn.addEventListener('click', () => handlePinDigitInput(btn.dataset.pinKey));
       });
 
+      // Hybrid Due Date Inputs (dd-mm-yyyy Typing + Calendar Picker)
+      bindHybridDateInput(els.mDueDate, els.mDueDatePicker, els.mDueDatePickerBtn);
+      bindHybridDateInput(els.editDueDate, els.editDueDatePicker, els.editDueDatePickerBtn);
+
       // Voice Quick Entry Button
       els.voiceQuickBtn.addEventListener('click', toggleQuickVoice);
 
@@ -2643,23 +3020,39 @@
       els.manualEntryForm.addEventListener('submit', (e) => {
         e.preventDefault();
         els.customerSuggestList.classList.add('hidden');
+
+        let dueDateYmd = '';
+        if (manualType === 'udhaar' && els.mDueDate.value.trim()) {
+          dueDateYmd = dmyToYmd(els.mDueDate.value.trim());
+          if (!dueDateYmd) {
+            showToast('Kripya sahi Due Date dalein (dd-mm-yyyy, e.g. 15-12-2026).', { type: 'error' });
+            els.mDueDate.focus();
+            return;
+          }
+        }
+
         const created = addEntry({
           name: els.mName.value,
           amount: els.mAmount.value,
           type: manualType,
           note: els.mNote.value,
           phone: els.mPhone.value,
-          dueDate: manualType === 'udhaar' ? els.mDueDate.value : ''
+          dueDate: dueDateYmd
         });
         if (!created) return;
 
         els.manualEntryForm.reset();
+        els.mDueDatePicker.value = '';
         manualType = 'udhaar';
         applyToggleStyle(els.mTypeCash, els.mTypeUdhaar, manualType);
         syncDueDateVisibility();
 
         openKhataBoard(created.name);
       });
+
+      // Load Sample Data Buttons (Empty State & Shop Settings Modal)
+      els.emptyLoadDemoBtn.addEventListener('click', handleLoadSampleData);
+      els.shopLoadDemoBtn.addEventListener('click', handleLoadSampleData);
 
       // Customer Khata Board Modal Events
       els.closeBoardTopBtn.addEventListener('click', closeKhataBoard);
@@ -2679,6 +3072,34 @@
         const summary = getCustomerSummary(activeBoardCustomerKey);
         if (summary) downloadCustomerPdf(summary);
       });
+
+      els.boardShowQrBtn.addEventListener('click', () => {
+        if (!activeBoardCustomerKey) return;
+        const summary = getCustomerSummary(activeBoardCustomerKey);
+        if (summary) renderCounterQrCard(summary);
+      });
+
+      els.closeQrCardBtn.addEventListener('click', () => {
+        els.boardQrCard.classList.add('hidden');
+      });
+
+      els.qrInlineUpiSaveBtn.addEventListener('click', () => {
+        const upi = els.qrInlineUpiInput.value.trim();
+        if (!upi || !upi.includes('@')) {
+          showToast('Sahi UPI ID dalein (e.g. 9876543210@ybl).', { type: 'error' });
+          els.qrInlineUpiInput.focus();
+          return;
+        }
+        shopUpiId = upi;
+        saveEntries();
+        showToast('UPI ID save ho gayi!');
+        if (activeBoardCustomerKey) {
+          const summary = getCustomerSummary(activeBoardCustomerKey);
+          if (summary) renderCounterQrCard(summary);
+        }
+      });
+
+      els.boardFullSettleBtn.addEventListener('click', handleFullSettleCustomer);
 
       els.boardToggleQuickAddBtn.addEventListener('click', () => {
         const isHidden = els.boardQuickAddForm.classList.contains('hidden');
@@ -2787,7 +3208,8 @@
         els.editAmount.value = toSafeAmount(entry.amount);
         els.editNote.value = entry.note || '';
         els.editPhone.value = entry.phone || '';
-        els.editDueDate.value = isValidYMD(entry.dueDate) ? entry.dueDate : '';
+        els.editDueDate.value = isValidYMD(entry.dueDate) ? ymdToDmy(entry.dueDate) : '';
+        els.editDueDatePicker.value = isValidYMD(entry.dueDate) ? entry.dueDate : '';
         editType = entry.type;
         applyToggleStyle(els.editTypeCash, els.editTypeUdhaar, editType);
         syncEditDueDateVisibility();
@@ -2827,15 +3249,26 @@
           return;
         }
 
+        let editDueYmd = '';
+        if (editType === 'udhaar' && els.editDueDate.value.trim()) {
+          editDueYmd = dmyToYmd(els.editDueDate.value.trim());
+          if (!editDueYmd) {
+            showToast('Kripya sahi Due Date dalein (dd-mm-yyyy, e.g. 15-12-2026).', { type: 'error' });
+            els.editDueDate.focus();
+            return;
+          }
+        }
+
         const prevType = entries[idx].type;
         entries[idx] = {
           ...entries[idx],
           name: cleanName,
           amount: safeAmt,
           type: editType,
+          settled: editType === 'udhaar' ? false : Boolean(entries[idx].settled),
           note: els.editNote.value.trim(),
           phone: cleanPhone(els.editPhone.value),
-          dueDate: editType === 'udhaar' && isValidYMD(els.editDueDate.value) ? els.editDueDate.value : '',
+          dueDate: editDueYmd,
           paidAt: editType === 'cash'
             ? (prevType === 'udhaar' ? Date.now() : (Number(entries[idx].paidAt) || Number(entries[idx].createdAt)))
             : null
@@ -3000,7 +3433,6 @@
 
         if (e.key === 'Escape') {
           els.customerSuggestList.classList.add('hidden');
-          // Do NOT dismiss startupSetupModal on Escape
           if (!els.startupSetupModal.classList.contains('hidden')) return;
           if (!els.editModal.classList.contains('hidden')) closeEditModal();
           else if (!els.shopModal.classList.contains('hidden')) closeShopModal();
